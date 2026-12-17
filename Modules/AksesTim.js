@@ -90,14 +90,13 @@ window.AWIM = window.AWIM || {};
 
   // ---------------- Cek Parameter URL (?unit=...) ----------------
   function cekURL() {
-    const p = new URLSearchParams(location.search);
-    if (!p.has('unit')) return false;
-    const hrefAsli = location.href;
+    const unit = new URLSearchParams(window.location.search).get('unit');
+    if (unit == null) return false;
     try {
       history.replaceState(null, '', location.pathname + location.hash);
     } catch (e) { /* abaikan */ }
 
-    const ok = A.validateAndLogin(hrefAsli);
+    const ok = A.validateAndLogin(unit);
     if (!ok) {
       tampilkanErrorForm('Kode QR alat tidak valid / tidak terdaftar');
       A.App.buka('akses');
@@ -105,10 +104,29 @@ window.AWIM = window.AWIM || {};
     return true;
   }
 
+  /**
+   * Mengekstrak kode unit dari hasil scan QR (teks polos seperti "AWIM-001"
+   * maupun URL penuh seperti "https://awim-skinfold.vercel.app/?unit=AWIM-001").
+   */
+  function ekstrakUnitDariScan(decodedText) {
+    const hasil = A.parseUnitCode ? A.parseUnitCode(decodedText) : null;
+    if (hasil) return hasil;
+    const raw = String(decodedText || '').trim();
+    if (/^https?:\/\//i.test(raw) || raw.includes('?')) {
+      try {
+        const u = new URL(raw, location.href);
+        const param = u.searchParams.get('unit');
+        if (param) return param.trim().toUpperCase();
+      } catch (e) { /* abaikan */ }
+    }
+    return raw;
+  }
+
   // ---------------- Pemindai QR (html5-qrcode + fallback BarcodeDetector) ----------------
   function tanganiHasilScan(teks) {
     const sekarang = Date.now();
-    const ok = A.validateAndLogin(teks);
+    const kodeUnit = ekstrakUnitDariScan(teks);
+    const ok = A.validateAndLogin(kodeUnit);
     if (ok) {
       hentikanKamera();
       const dlg = U.$('#dlg-scanner');
@@ -261,6 +279,8 @@ window.AWIM = window.AWIM || {};
     init,
     keluar,
     cekURL,
+    ekstrakUnitDariScan,
+    tanganiHasilScan,
     bukaScanner,
     hentikanKamera,
     salinLink,

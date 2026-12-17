@@ -21,7 +21,8 @@ window.AWIM = window.AWIM || {};
   };
 
   /**
-   * Mengekstrak kode unit dari teks polos ("AWIM-001") atau URL ("https://.../?unit=AWIM-001").
+   * Mengekstrak kode unit dari teks polos ("AWIM-001") atau URL penuh
+   * (misal "https://awim-skinfold.vercel.app/?unit=AWIM-001").
    * Mengembalikan unitId resmi jika terdaftar di OFFICIAL_UNITS, atau null jika tidak valid.
    */
   function parseUnitCode(rawCode) {
@@ -29,11 +30,19 @@ window.AWIM = window.AWIM || {};
     if (!teks) return null;
 
     let kandidat = teks;
-    if (/^(https?:|file:)/i.test(teks) || /[?&]unit=/i.test(teks)) {
+    if (/^(https?:|file:|\/\/)/i.test(teks) || /[?&]unit=/i.test(teks)) {
       try {
         const base = typeof location !== 'undefined' && location.href ? location.href : 'http://localhost/';
         const url = new URL(teks, base);
-        kandidat = (url.searchParams.get('unit') || '').trim();
+        const paramUnit = url.searchParams.get('unit');
+        if (paramUnit != null) {
+          kandidat = paramUnit.trim();
+        } else if (url.hash && /[?&]unit=/i.test(url.hash)) {
+          const hashQuery = url.hash.slice(url.hash.indexOf('?'));
+          kandidat = (new URLSearchParams(hashQuery).get('unit') || '').trim();
+        } else {
+          kandidat = '';
+        }
       } catch (e) {
         return null;
       }
@@ -484,10 +493,37 @@ window.AWIM = window.AWIM || {};
       U.$('#nav-toggle').setAttribute('aria-expanded', String(buka));
     });
 
-    // Cek otomatis ?unit=... saat halaman dibuka (hasil scan kamera HP bawaan)
-    if (!A.Akses.cekURL()) {
+    // Auto-login via parameter URL (?unit=AWIM-001 / AWIM-002 / AWIM-003) saat halaman selesai dimuat
+    const tanganiAutoLoginURL = () => {
+      const unitParam = new URLSearchParams(window.location.search).get('unit');
+      if (unitParam != null) {
+        try {
+          history.replaceState(null, '', window.location.pathname + window.location.hash);
+        } catch (e) { /* abaikan */ }
+
+        const validUnit = parseUnitCode(unitParam);
+        if (validUnit) {
+          validateAndLogin(validUnit);
+        } else {
+          U.toast('Kode QR alat tidak valid / tidak terdaftar', 'error');
+          const box = U.$('#kode-error');
+          if (box) {
+            box.textContent = 'Kode QR alat tidak valid / tidak terdaftar';
+            box.hidden = false;
+          }
+          App.buka('akses');
+        }
+        return;
+      }
+
       App.route();
       if (A.Data.aktif) loadUnitDataFromCloud(A.Data.kode);
+    };
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', tanganiAutoLoginURL, { once: true });
+    } else {
+      tanganiAutoLoginURL();
     }
   }
 
