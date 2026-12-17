@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description"
+    content="AWIM - Accuracy Way of Index Measurement: sistem digital pengukuran kadar lemak tubuh metode skinfold caliper (Jackson & Pollock 4-site dan Siri)." />
+  <title>AWIM - Accuracy Way of Index Measurement</title>
+  <link rel="icon" type="image/png" href="Assets/Logo TA.png" />
+  <link rel="stylesheet" href="Style.css" />
+</head>
+
+<body>
+
+  <!-- ================= INTRO / SPLASH SCREEN ================= -->
+  <div id="intro-overlay" class="intro-overlay" aria-label="Intro AWIM, klik untuk melewati">
+    <video id="intro-video" src="Assets/Logo Intro.mp4" autoplay muted playsinline preload="auto"></video>
+  </div>
+
+  <!-- ================= NAVBAR ================= -->
+  <nav class="navbar" id="navbar">
+    <a class="logo" href="#beranda">
+      <img src="Assets/Logo.png" alt="Logo AWIM - Accuracy Way of Index Measurement" />
+    </a>
+    <button class="nav-toggle" id="nav-toggle" type="button" aria-label="Buka menu" aria-expanded="false"
+      aria-controls="nav-menu">
+      <span></span><span></span><span></span>
+    </button>
+    <div class="nav-menu" id="nav-menu">
+      <ul>
+        <li><a href="#beranda">Beranda</a></li>
+        <li><a href="#panduan">Panduan Titik</a></li>
+        <li><a href="#tutorial">Tutorial</a></li>
+        <li><a href="#kriteria">Kriteria</a></li>
+        <li><a href="#kontak">Kontak</a></li>
+      </ul>
+      <div class="nav-aksi">
+        <span class="tim-badge" id="tim-badge" hidden></span>
+        <a href="#akses" class="btn btn-primary btn-sm" id="nav-akses">Akses Tim</a>
+        <a href="#dashboard" class="btn btn-primary btn-sm" id="nav-dashboard" hidden>Dashboard Tim</a>
+      </div>
+    </div>
+  </nav>
+
+  <!-- ================= TAMPILAN PUBLIK ================= -->
+  <main id="view-publik">
+
+    <!-- BERANDA -->
+    <section class="hero" id="beranda">
+      <div class="hero-text">
+        <p class="eyebrow">Accuracy Way of Index Measurement</p>
+        <h1>Menghitung<br />Kadar Lemak<br />Pada Tubuh</h1>
+        <p>Digitalisasi pengukuran skinfold caliper untuk tim olahraga: akurat, cepat, dan tersimpan per tim.</p>
+        <div class="hero-aksi">
+          <button type="button" class="btn btn-primary" data-aksi="buka-scanner">
+            <svg class="ikon" viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM5 5v3h3V5zM16 5v3h3V5zM5 16v3h3v-3zM14 14h3v3h-3zM18 18h3v3h-3zM18 14h3v2h-3zM14 18h2v3h-2z" />
+            </svg>
+            Scan QR Code Alat
+          </button>
+          <a href="#akses" class="btn btn-ghost">Masukkan Kode Tim</a>
+        </div>
+        <a href="#panduan" class="link-panah">Lihat panduan 4 titik ukur &rarr;</a>
+      </div>
+      <div class="hero-img">
+        <img src="Assets/Note.png" alt="Ilustrasi pencatatan hasil pengukuran lemak tubuh" />
+      </div>
+    </section>
+
+    <!-- TENTANG -->
+    <section class="section" id="tentang">
+      <div class="section-head">
+        <h2>Tentang AWIM</h2>
+        <p>
+          AWIM (Accuracy Way of Index Measurement) adalah sistem digitalisasi pengukuran lemak tubuh
+          yang dirancang menggunakan rumus Jackson &amp; Pollock 4 site's dan rumus Siri untuk menjamin
+          akurasi dan kecepatan hasil. Dengan mengintegrasikan metode skinfold caliper ke dalam platform
+          berbasis website, AWIM mengeliminasi risiko kesalahan hitung manual (human error) yang sering
+          terjadi di lapangan.
+        </p>
+      </div>
+      <div class="fitur-grid">
+        <article class="kartu fitur">
+          <span class="fitur-no">01</span>
+          <h3>Akses Privat per Alat</h3>
+          <p>Setiap unit caliper memiliki QR Code unik yang terhubung ke satu tim, sehingga data antar tim tidak
+            tertukar.</p>
+        </article>
+        <article class="kartu fitur">
+          <span class="fitur-no">02</span>
+          <h3>Kalender Tes Fleksibel</h3>
+          <p>Jadwalkan sesi tes pada tanggal berapa pun, lalu pantau perubahan kadar lemak setiap atlet dari waktu ke
+            waktu.</p>
+        </article>
+        <article class="kartu fitur">
+          <span class="fitur-no">03</span>
+          <h3>Laporan PDF Tim</h3>
+          <p>Ekspor ringkasan distribusi kategori, rata-rata tim, tabel perubahan atlet, dan blok tanda tangan
+            pelatih/penguji.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- AKSES TIM -->
+    <section class="section" id="akses">
+      <div class="section-head">
+        <h2>Akses Tim</h2>
+        <p>Masuk ke dashboard tim dengan memindai QR Code pada unit alat, atau masukkan kode tim secara manual.</p>
+      </div>
+
+      <div class="kartu akses-aktif" id="akses-aktif" hidden>
+        <div>
+          <p class="eyebrow">Tim aktif di perangkat ini</p>
+          <h3 id="akses-aktif-nama">-</h3>
+          <p id="akses-aktif-meta" class="muted">-</p>
+        </div>
+        <div class="akses-aktif-aksi">
+          <a href="#dashboard" class="btn btn-primary">Buka Dashboard</a>
+          <button type="button" class="btn btn-ghost" data-aksi="keluar">Keluar / Ganti Unit QR</button>
+        </div>
+      </div>
+
+      <div class="akses-grid">
+        <div class="kartu akses-kartu">
+          <div class="akses-ikon" aria-hidden="true">
+            <svg viewBox="0 0 24 24">
+              <path
+                d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM5 5v3h3V5zM16 5v3h3V5zM5 16v3h3v-3zM14 14h3v3h-3zM18 18h3v3h-3zM18 14h3v2h-3zM14 18h2v3h-2z" />
+            </svg>
+          </div>
+          <h3>Scan QR Code Alat</h3>
+          <p>Setiap unit caliper AWIM memiliki QR Code resmi eksklusif. Pindai QR Code pada alat untuk langsung masuk
+            ke ruang dashboard tim unit tersebut.</p>
+          <button type="button" class="btn btn-primary" data-aksi="buka-scanner">Scan QR Code Alat</button>
+          <p class="catatan">Bisa juga memindai QR dengan kamera bawaan HP; tautan <code>?unit=...</code> akan membuka
+            AWIM dan masuk otomatis tanpa perlu scan ulang.</p>
+        </div>
+
+        <form class="kartu akses-kartu" id="form-kode" novalidate>
+          <h3>Masukkan Kode Tim</h3>
+          <p>Gunakan bila kamera atau QR terkendala. Masukkan kode resmi yang tertera di bawah QR Code alat.</p>
+          <div class="field">
+            <label for="input-kode">Kode QR Unit / Tim</label>
+            <input id="input-kode" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false"
+              maxlength="120" placeholder="cth. AWIM-001" required />
+          </div>
+          <div class="form-error" id="kode-error" role="alert" hidden></div>
+          <div class="btn-group">
+            <button class="btn btn-primary" type="submit">Masuk Dashboard</button>
+          </div>
+          <p class="catatan">Hanya 3 kode unit caliper AWIM resmi yang dapat mengakses dashboard. Data setiap unit
+            tersimpan terpisah.</p>
+        </form>
+      </div>
+
+      <ol class="alur-akses">
+        <li><strong>Pindai / masukkan kode resmi</strong><span>Gunakan QR Code pada unit caliper resmi atau masukkan kode unit manual.</span></li>
+        <li><strong>Validasi &amp; sinkronisasi unit</strong><span>Sistem membuka ruang tim khusus unit tersebut (nama tim dapat diubah di dashboard).</span></li>
+        <li><strong>Ukur &amp; ekspor laporan</strong><span>Data atlet terisolasi per unit alat, lengkap dengan tren perubahan dan ekspor PDF.</span></li>
+      </ol>
+    </section>
+
+    <!-- PANDUAN 4 TITIK UKUR -->
+    <section class="section" id="panduan">
+      <div class="section-head">
+        <h2>Panduan 4 Titik Ukur Skinfold</h2>
+        <p>Klik nomor titik pada ilustrasi untuk melihat lokasi anatomi, acuan posisi, dan arah lipatan. Seluruh titik
+          diukur pada <strong>sisi kanan tubuh</strong> subjek dalam posisi berdiri tegak.</p>
+      </div>
+
+      <div class="panduan-grid">
+        <div class="kartu panduan-figur">
+          <div class="titik-tab" id="titik-tab" role="tablist" aria-label="Pilih titik ukur"></div>
+          <div id="svg-tubuh-wadah" class="svg-tubuh-wadah"></div>
+          <ul class="legenda">
+            <li><i class="leg-titik"></i> Titik ukur</li>
+            <li><i class="leg-lipatan"></i> Arah lipatan kulit</li>
+            <li><i class="leg-acuan"></i> Garis acuan anatomi</li>
+          </ul>
+        </div>
+        <div class="kartu panduan-detail" id="panduan-detail" aria-live="polite"></div>
+      </div>
+
+      <div class="kartu prosedur">
+        <h3>Prosedur Umum Pengukuran Caliper</h3>
+        <ol>
+          <li>Ukur pada sisi kanan tubuh, subjek berdiri tegak dan rileks. Tandai setiap titik dengan spidol kulit.</li>
+          <li>Cubit lipatan kulit dan lemak dengan ibu jari dan telunjuk tangan kiri, kira-kira 1 cm di atas titik, lalu
+            tarik menjauh dari otot.</li>
+          <li>Tempatkan rahang caliper tegak lurus terhadap lipatan, tepat di titik, dengan kedalaman sekitar setengah
+            tebal lipatan.</li>
+          <li>Baca angka 1&ndash;2 detik setelah pegangan caliper dilepas, tanpa melepas cubitan.</li>
+          <li>Ukur minimal 2 kali secara bergiliran antartitik. Ulangi bila selisih lebih dari 1&ndash;2 mm, lalu
+            gunakan rata-ratanya.</li>
+          <li>Hindari pengukuran tepat setelah latihan, sauna, atau mandi air hangat karena kulit dapat menebal
+            sementara.</li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- TUTORIAL -->
+    <section class="section" id="tutorial">
+      <div class="section-head">
+        <h2>Video Tutorial</h2>
+        <p>Video ini adalah salah satu contoh metode pengukuran skinfold menggunakan caliper yang dapat kalian tonton.
+        </p>
+      </div>
+      <div class="video-wrap kartu">
+        <iframe src="https://www.youtube.com/embed/EUhRJq8FoxE" title="Tutorial pengukuran skinfold caliper"
+          loading="lazy" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+      </div>
+    </section>
+
+    <!-- KRITERIA -->
+    <section class="section" id="kriteria">
+      <div class="section-head">
+        <h2>Kriteria Kadar Lemak Tubuh</h2>
+        <p>Kriteria kadar lemak tubuh (%) digunakan untuk mengelompokkan kondisi komposisi tubuh berdasarkan usia dan
+          jenis kelamin. Data ini membantu interpretasi hasil pengukuran skinfold.</p>
+      </div>
+      <div class="kartu" id="kriteria-tabel"></div>
+    </section>
+
+    <!-- KONTAK -->
+    <section class="section kontak" id="kontak">
+      <div class="section-head">
+        <h2>Kontak</h2>
+      </div>
+      <div class="kontak-container">
+        <div class="kontak-img">
+          <img src="Assets/Group 9.png"
+            alt="Kontak Muhammad Ahsani Taqwim - D4 Kepelatihan Olahraga, Instagram @Awimlate, WhatsApp +62 8223 7377 770" />
+        </div>
+        <div class="institusi-img">
+          <img src="Assets/54b9aaa5-7c72-4211-aaeb-6822b85ffebb.png" alt="Logo UNESA, Vokasi UNESA, dan VKO UNESA" />
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ================= DASHBOARD TIM ================= -->
+  <main id="view-dashboard" hidden>
+    <section class="dash-header" id="dashboard">
+      <div>
+        <div class="dash-unit-row">
+          <p class="eyebrow">Dashboard Tim</p>
+          <span class="dash-unit-badge" id="dash-unit-badge">-</span>
+        </div>
+        <div class="dash-judul-row">
+          <h1 id="dash-nama-tim">-</h1>
+          <button type="button" class="btn btn-outline-light btn-sm dash-edit-btn" data-aksi="edit-nama-tim">Edit Nama Tim</button>
+        </div>
+        <div class="dash-meta">
+          <span>Kode Unit QR: <strong id="dash-kode">-</strong></span>
+          <span>Unit Alat Aktif: <strong id="dash-alat">-</strong></span>
+        </div>
+      </div>
+      <div class="dash-header-aksi">
+        <button type="button" class="btn btn-light btn-sm" data-aksi="salin-link">Salin Link QR</button>
+        <a href="#laporan" class="btn btn-light btn-sm">Ekspor PDF</a>
+        <button type="button" class="btn btn-outline-light btn-sm" data-aksi="keluar">Keluar / Ganti Unit QR</button>
+      </div>
+    </section>
+
+    <section class="dash-stat" id="dash-stat" aria-label="Ringkasan tim"></section>
+
+    <div class="dash-grid">
+      <!-- KALENDER & SESI -->
+      <section class="kartu" id="kartu-kalender">
+        <h2>Kalender &amp; Sesi Tes</h2>
+        <p class="muted">Pilih tanggal bebas (hari, bulan, tahun). Tanggal bertitik sudah memiliki sesi tes.</p>
+        <div class="kalender" id="kalender"></div>
+        <p class="kal-info" id="kal-info" aria-live="polite"></p>
+        <form id="form-sesi" class="form-sesi">
+          <div class="field">
+            <label for="sesi-tanggal">Tanggal Tes</label>
+            <input type="date" id="sesi-tanggal" required />
+          </div>
+          <div class="field">
+            <label for="sesi-label">Nama Sesi <span class="opsional">(opsional)</span></label>
+            <input type="text" id="sesi-label" maxlength="60" placeholder="cth. Tes Pra-Musim" />
+          </div>
+          <button class="btn btn-primary" type="submit">+ Tambah Sesi</button>
+        </form>
+        <h3 class="sub-judul">Daftar Sesi</h3>
+        <ul class="daftar-sesi" id="daftar-sesi"></ul>
+      </section>
+
+      <!-- INPUT PENGUKURAN -->
+      <section class="kartu" id="kartu-ukur">
+        <h2>Input Pengukuran</h2>
+        <form id="form-ukur" novalidate>
+          <div class="field">
+            <label for="ukur-sesi">Sesi Tes</label>
+            <select id="ukur-sesi"></select>
+          </div>
+
+          <div class="mode-toggle" role="radiogroup" aria-label="Mode atlet">
+            <label><input type="radio" name="mode-atlet" value="lama" checked /> <span>Atlet Terdaftar
+                (Re-test)</span></label>
+            <label><input type="radio" name="mode-atlet" value="baru" /> <span>+ Tambah Atlet Baru</span></label>
+          </div>
+
+          <div id="grup-atlet-lama">
+            <div class="field">
+              <label for="ukur-atlet">Pilih Atlet</label>
+              <select id="ukur-atlet"></select>
+            </div>
+            <div class="info-atlet" id="info-atlet" hidden></div>
+          </div>
+
+          <div id="grup-atlet-baru" hidden>
+            <div class="field">
+              <label for="baru-nama">Nama Atlet</label>
+              <input type="text" id="baru-nama" maxlength="60" autocomplete="off" placeholder="Nama lengkap atlet" />
+            </div>
+            <div class="field-grid">
+              <div class="field">
+                <label for="baru-gender">Jenis Kelamin</label>
+                <select id="baru-gender">
+                  <option value="">— Pilih —</option>
+                  <option value="male">Pria</option>
+                  <option value="female">Wanita</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="baru-lahir">Tanggal Lahir <span class="opsional">(opsional)</span></label>
+                <input type="date" id="baru-lahir" />
+              </div>
+            </div>
+          </div>
+
+          <div class="field-grid">
+            <div class="field">
+              <label for="ukur-umur">Umur (tahun)</label>
+              <input type="number" id="ukur-umur" min="6" max="100" step="1" inputmode="numeric"
+                placeholder="cth. 21" />
+            </div>
+            <div class="field">
+              <label for="ukur-bb">Berat Badan (kg)</label>
+              <input type="number" id="ukur-bb" min="15" max="250" step="0.1" inputmode="decimal"
+                placeholder="cth. 65.5" />
+            </div>
+          </div>
+
+          <fieldset class="skinfold">
+            <legend>Tebal Lipatan Kulit (mm)</legend>
+            <div class="field-grid">
+              <div class="field">
+                <label for="ukur-abdomen">1. Abdomen <button type="button" class="info-titik" data-aksi="info-titik"
+                    data-titik="abdomen" aria-label="Panduan titik Abdomen">?</button></label>
+                <input type="number" id="ukur-abdomen" min="1" max="80" step="0.1" inputmode="decimal" />
+              </div>
+              <div class="field">
+                <label for="ukur-suprailiac">2. Anterior Suprailiac <button type="button" class="info-titik"
+                    data-aksi="info-titik" data-titik="suprailiac"
+                    aria-label="Panduan titik Anterior Suprailiac">?</button></label>
+                <input type="number" id="ukur-suprailiac" min="1" max="80" step="0.1" inputmode="decimal" />
+              </div>
+              <div class="field">
+                <label for="ukur-triceps">3. Triceps <button type="button" class="info-titik" data-aksi="info-titik"
+                    data-titik="triceps" aria-label="Panduan titik Triceps">?</button></label>
+                <input type="number" id="ukur-triceps" min="1" max="80" step="0.1" inputmode="decimal" />
+              </div>
+              <div class="field">
+                <label for="ukur-thigh">4. Thigh (Paha) <button type="button" class="info-titik" data-aksi="info-titik"
+                    data-titik="thigh" aria-label="Panduan titik Thigh">?</button></label>
+                <input type="number" id="ukur-thigh" min="1" max="80" step="0.1" inputmode="decimal" />
+              </div>
+            </div>
+          </fieldset>
+
+          <div class="form-error" id="ukur-error" role="alert" hidden></div>
+
+          <div class="btn-group">
+            <button type="reset" class="btn btn-ghost">Reset</button>
+            <button type="submit" class="btn btn-primary">Hitung &amp; Simpan</button>
+          </div>
+        </form>
+
+        <div class="hasil-ukur" id="hasil-ukur" hidden aria-live="polite"></div>
+      </section>
+    </div>
+
+    <!-- DAFTAR ATLET -->
+    <section class="kartu" id="kartu-atlet">
+      <div class="kartu-head">
+        <h2>Daftar Atlet Tim</h2>
+        <div class="filter">
+          <input type="search" id="cari-atlet" placeholder="Cari nama atlet..." aria-label="Cari nama atlet" />
+          <select id="filter-jk" aria-label="Filter jenis kelamin">
+            <option value="">Semua</option>
+            <option value="male">Pria</option>
+            <option value="female">Wanita</option>
+          </select>
+        </div>
+      </div>
+      <div class="tabel-wrapper">
+        <table class="tabel-data" id="tabel-atlet">
+          <thead>
+            <tr>
+              <th>No</th>
+              <th>Nama</th>
+              <th>JK</th>
+              <th>Umur</th>
+              <th>BB</th>
+              <th>% Lemak</th>
+              <th>Kategori</th>
+              <th>Tes Terakhir</th>
+              <th>&Delta; % Lemak</th>
+              <th>Status</th>
+              <th>Aksi</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <p class="kosong" id="atlet-kosong" hidden></p>
+      <p class="catatan">&Delta; dibandingkan dengan pengukuran sebelumnya pada atlet yang sama. Perubahan di bawah 0,1%
+        dianggap tetap.</p>
+    </section>
+
+    <!-- LAPORAN PDF -->
+    <section class="kartu" id="laporan">
+      <h2>Ekspor Laporan PDF Tim</h2>
+      <p class="muted">Laporan memuat identitas tim, sesi tes, distribusi kategori, rata-rata tim, tabel data/perubahan
+        atlet, dan blok tanda tangan.</p>
+      <form id="form-laporan" novalidate>
+        <div class="field-grid">
+          <div class="field">
+            <label for="lap-sesi">Sesi / Data</label>
+            <select id="lap-sesi"></select>
+          </div>
+          <div class="field">
+            <label for="lap-tempat">Tempat Penandatanganan</label>
+            <input type="text" id="lap-tempat" maxlength="40" placeholder="cth. Surabaya" />
+          </div>
+          <div class="field">
+            <label for="lap-pelatih">Nama Pelatih</label>
+            <input type="text" id="lap-pelatih" maxlength="60" placeholder="Nama pelatih tim" />
+          </div>
+          <div class="field">
+            <label for="lap-penguji">Nama Penguji</label>
+            <input type="text" id="lap-penguji" maxlength="60" placeholder="Nama penguji / asesor" />
+          </div>
+        </div>
+        <div class="btn-group btn-group-kiri">
+          <button type="submit" class="btn btn-primary">Cetak / Simpan PDF</button>
+        </div>
+        <p class="catatan">Pada jendela cetak, pilih tujuan <strong>"Simpan sebagai PDF"</strong> (Save as PDF).</p>
+      </form>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <img src="Assets/Logo TA.png" alt="" />
+    <p>&copy; 2026 AWIM &mdash; Accuracy Way of Index Measurement &middot; D4 Kepelatihan Olahraga, Universitas Negeri
+      Surabaya</p>
+  </footer>
+
+  <!-- ================= DIALOG ================= -->
+  <dialog id="dlg-scanner" class="dialog" aria-labelledby="scan-judul">
+    <div class="dialog-head">
+      <h2 id="scan-judul">Scan QR Code Alat</h2>
+      <button type="button" class="dialog-tutup" data-aksi="tutup-dialog" aria-label="Tutup">&times;</button>
+    </div>
+    <p id="scan-status" class="scan-status">Menyiapkan kamera...</p>
+    <div id="scan-area" class="scan-area">
+      <div id="qr-reader" class="qr-reader" hidden></div>
+      <div id="scan-video-wrap" class="scan-video-wrap">
+        <video id="scan-video" playsinline muted></video>
+        <div class="scan-bingkai" aria-hidden="true"></div>
+      </div>
+      <label class="btn btn-ghost btn-sm">
+        Pindai dari Foto QR
+        <input type="file" id="scan-file" accept="image/*" hidden />
+      </label>
+    </div>
+    <div class="dialog-aksi">
+      <button type="button" class="btn btn-ghost" data-aksi="ke-kode">Masukkan Kode Manual</button>
+    </div>
+  </dialog>
+
+  <dialog id="dlg-edit-tim" class="dialog" aria-labelledby="edit-tim-judul">
+    <form id="form-edit-tim" novalidate>
+      <div class="dialog-head">
+        <h2 id="edit-tim-judul">Edit Nama Tim</h2>
+        <button type="button" class="dialog-tutup" data-aksi="tutup-dialog" aria-label="Tutup">&times;</button>
+      </div>
+      <p class="muted">Ubah nama tim untuk unit QR yang sedang aktif. Perubahan hanya berlaku untuk unit ini.</p>
+      <div class="field">
+        <label for="edit-tim-unit">Kode Unit QR</label>
+        <input type="text" id="edit-tim-unit" readonly />
+      </div>
+      <div class="field">
+        <label for="edit-tim-nama">Nama Tim</label>
+        <input type="text" id="edit-tim-nama" maxlength="60" placeholder="cth. Tim Sepak Bola U-19" required />
+      </div>
+      <div class="dialog-aksi">
+        <button type="button" class="btn btn-ghost" data-aksi="tutup-dialog">Batal</button>
+        <button type="submit" class="btn btn-primary">Simpan Nama Tim</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="dlg-riwayat" class="dialog dialog-lebar" aria-label="Riwayat atlet">
+    <div class="dialog-head">
+      <span class="eyebrow">Riwayat Atlet</span>
+      <button type="button" class="dialog-tutup" data-aksi="tutup-dialog" aria-label="Tutup">&times;</button>
+    </div>
+    <div id="riwayat-isi"></div>
+  </dialog>
+
+  <dialog id="dlg-titik" class="dialog" aria-label="Panduan titik ukur">
+    <div class="dialog-head">
+      <span class="eyebrow">Panduan Titik Ukur</span>
+      <button type="button" class="dialog-tutup" data-aksi="tutup-dialog" aria-label="Tutup">&times;</button>
+    </div>
+    <div id="titik-isi" class="panduan-detail"></div>
+  </dialog>
+
+  <div id="toast-area" class="toast-area" aria-live="polite"></div>
+  <div id="laporan-cetak" aria-hidden="true"></div>
+
+  <!-- ================= SCRIPT (urutan penting) ================= -->
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js" async></script>
+  <script src="Modules/Utilitas.js"></script>
+  <script src="Modules/Kriteria.js"></script>
+  <script src="Modules/Penyimpanan.js"></script>
+  <script src="Modules/PanduanTitik.js"></script>
+  <script src="Modules/AksesTim.js"></script>
+  <script src="Modules/Dashboard.js"></script>
+  <script src="Modules/Laporan.js"></script>
+  <script src="Script.js"></script>
+</body>
+
+</html>
