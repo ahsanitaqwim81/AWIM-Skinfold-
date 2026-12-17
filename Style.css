@@ -412,14 +412,89 @@ h1, h2, h3, h4 { line-height: 1.25; color: var(--primer); }
 
 /* ================= KRITERIA ================= */
 .tabel-wrapper { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
-#kriteria-tabel .tabel-wrapper + .tabel-wrapper { margin-top: 28px; }
-.tabel-kriteria { width: 100%; min-width: 640px; border-collapse: collapse; font-size: 14px; }
-.tabel-kriteria th, .tabel-kriteria td { border: 1.5px solid #3a3a3a; padding: 8px; text-align: center; }
-.tabel-kriteria tbody th { text-align: left; font-weight: 500; white-space: nowrap; }
-.tabel-kriteria .judul { background: #ffe699; font-weight: 700; }
-.tabel-kriteria .kondisi, .tabel-kriteria .umur, .tabel-kriteria .sub-umur th { background: #e2efda; font-weight: 700; }
+.kriteria-blok + .kriteria-blok { margin-top: 32px; }
+.kriteria-subjudul {
+  margin: 0 0 12px;
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--primer);
+  text-align: left;
+}
+.kriteria-scroll {
+  border: 1px solid var(--garis);
+  border-radius: 14px;
+  background: #fff;
+}
+.tabel-kriteria {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 14px;
+}
+.tabel-kriteria th,
+.tabel-kriteria td {
+  padding: 10px 12px;
+  border-right: 1px solid var(--garis);
+  border-bottom: 1px solid var(--garis);
+  text-align: center;
+  white-space: nowrap;
+}
+.tabel-kriteria th:last-child,
+.tabel-kriteria td:last-child { border-right: 0; }
+.tabel-kriteria tbody tr:last-child th,
+.tabel-kriteria tbody tr:last-child td { border-bottom: 0; }
 
-.dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 8px; vertical-align: middle; }
+.tabel-kriteria thead th {
+  background: #eef1f8;
+  color: var(--primer);
+  font-weight: 700;
+  font-size: 13px;
+}
+.tabel-kriteria tbody td.sel-angka {
+  font-variant-numeric: tabular-nums;
+  color: var(--teks);
+}
+.tabel-kriteria tbody td.sel-kosong {
+  color: #a0a3b5;
+}
+.tabel-kriteria tbody tr:nth-child(even) td { background: #fafbff; }
+.tabel-kriteria tbody tr:hover td { background: #f2f4fc; }
+
+/* Kolom pertama (Kategori) sticky saat tabel digeser horizontal */
+.tabel-kriteria .kol-kategori {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  text-align: left;
+  box-shadow: 2px 0 6px -2px rgba(31, 29, 54, 0.12);
+}
+.tabel-kriteria thead .kol-kategori {
+  z-index: 3;
+  background: #e3e7f3;
+}
+.tabel-kriteria tbody .kol-kategori {
+  background: #ffffff;
+  font-weight: 600;
+  color: var(--primer);
+}
+.tabel-kriteria tbody tr:nth-child(even) .kol-kategori { background: #fafbff; }
+.tabel-kriteria tbody tr:hover .kol-kategori { background: #f2f4fc; }
+
+.kriteria-catatan {
+  margin-top: 22px;
+  padding: 14px 18px;
+  border-radius: 14px;
+  background: #f6f7fc;
+  border-left: 4px solid var(--primer);
+  text-align: left;
+  font-size: 13px;
+  color: var(--muted);
+  line-height: 1.6;
+}
+.kriteria-catatan p { margin: 0; }
+.kriteria-catatan p + p { margin-top: 6px; }
+
+.dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 8px; vertical-align: middle; flex: none; }
 
 /* Warna kategori */
 .kat-0 { --kat: var(--kat-0); }

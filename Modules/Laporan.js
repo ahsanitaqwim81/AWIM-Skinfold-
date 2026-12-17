@@ -84,12 +84,14 @@ window.AWIM = window.AWIM || {};
     const wanita = rows.filter((r) => r.atlet.gender === 'female');
     const alatDipakai = [...new Set(rows.map((r) => r.p.alat).filter(Boolean))].join(', ') || ak.alat || '-';
 
-    // Distribusi kategori
+    // Distribusi kategori (selalu hitung ulang dengan norma Real Class Limits terbaru)
     const hitung = A.Kriteria.KATEGORI.map(() => 0);
     let tanpaKategori = 0;
-    rows.forEach((r) => {
-      if (r.p.kategoriIndex == null) tanpaKategori++;
-      else hitung[r.p.kategoriIndex]++;
+    const rowsDenganKat = rows.map((r) => {
+      const kat = A.Kriteria.kategori(r.atlet.gender, r.p.umur, r.p.bodyFat);
+      if (kat.index == null) tanpaKategori++;
+      else hitung[kat.index]++;
+      return { ...r, kat };
     });
     const distribusi = A.Kriteria.KATEGORI.map((nama, i) => {
       const pct = n ? (hitung[i] / n) * 100 : 0;
@@ -107,8 +109,10 @@ window.AWIM = window.AWIM || {};
     const tetap = rows.filter((r) => r.delta && r.delta.tren === 'tetap').length;
     const pertama = rows.filter((r) => !r.delta).length;
 
-    const tabel = rows.map((r, i) => {
+    const tabel = rowsDenganKat.map((r, i) => {
       const p = r.p;
+      const kat = r.kat;
+      const bfTampil = kat.bf != null ? kat.bf : p.bodyFat;
       const di = U.infoDelta(r.delta);
       return `
         <tr>
@@ -122,10 +126,10 @@ window.AWIM = window.AWIM || {};
           <td>${U.angka(p.triceps, 1)}</td>
           <td>${U.angka(p.thigh, 1)}</td>
           <td>${U.angka(p.S, 1)}</td>
-          <td><strong>${U.angka(p.bodyFat, 2)}</strong></td>
+          <td><strong>${U.angka(bfTampil, 2)}</strong></td>
           <td>${U.angka(p.fatMass, 2)}</td>
           <td>${U.angka(p.fatFreeMass, 2)}</td>
-          <td class="kiri">${U.esc(p.kategori || 'Tidak tersedia')}</td>
+          <td class="kiri">${U.esc(kat.nama || 'Tidak tersedia')}</td>
           <td>${di ? di.teks : '-'}</td>
           <td>${di ? `${di.simbol} ${di.label}` : 'Tes pertama'}</td>
         </tr>`;
@@ -183,9 +187,9 @@ window.AWIM = window.AWIM || {};
         </table>
         <p class="lap-catatan">
           Keterangan: JK L = laki-laki/pria, P = perempuan/wanita. Densitas tubuh dihitung dengan rumus Jackson &amp; Pollock 4-site
-          (abdomen, anterior suprailiac, triceps, thigh), lalu dikonversi ke % lemak dengan rumus Siri. FM = BB × %lemak; FFM = BB − FM.
-          Δ dihitung terhadap pengukuran sebelumnya pada atlet yang sama (|Δ| &lt; 0,1% = tetap). Kategori mengacu pada tabel kriteria kadar lemak
-          berdasarkan usia dan jenis kelamin.
+          (abdomen, anterior suprailiac, triceps, thigh), lalu dikonversi ke % lemak dengan rumus Siri dan dibulatkan 2 desimal. FM = BB × %lemak; FFM = BB − FM.
+          Δ dihitung terhadap pengukuran sebelumnya pada atlet yang sama (|Δ| &lt; 0,1% = tetap). Norma kategori mengacu pada batas nyata kelas kontinu
+          (Real Class Limits) yang diadaptasi dari NSCA’s Essentials of Personal Training (3rd ed., Table 11.10, hlm. 250).
         </p>
 
         <section class="lap-ttd">

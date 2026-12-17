@@ -257,11 +257,12 @@ window.AWIM = window.AWIM || {};
     const a = A.Data.atlet(id);
     const r = A.Data.riwayat(id);
     const akhir = r[r.length - 1];
+    const katAkhir = akhir ? A.Kriteria.kategori(a.gender, akhir.umur, akhir.bodyFat) : null;
     box.hidden = false;
     box.innerHTML = `
       <strong>${U.esc(a.nama)}</strong> · ${JK[a.gender]}${a.tglLahir ? ` · lahir ${U.tglPendek(a.tglLahir)}` : ''}<br />
       ${akhir
-        ? `Tes terakhir ${U.tglPendek(akhir.tanggal)}: <b>${U.angka(akhir.bodyFat, 2)}%</b> ${A.Kriteria.badge(akhir.kategoriIndex, akhir.kategori)} · BB ${U.angka(akhir.beratBadan, 1)} kg`
+        ? `Tes terakhir ${U.tglPendek(akhir.tanggal)}: <b>${U.angka(katAkhir.bf, 2)}%</b> ${A.Kriteria.badge(katAkhir.index, katAkhir.nama)} · BB ${U.angka(akhir.beratBadan, 1)} kg`
         : 'Belum pernah diukur.'}`;
     bb.placeholder = akhir ? `terakhir ${akhir.beratBadan} kg` : 'cth. 65.5';
     isiUmurOtomatis();
@@ -412,17 +413,19 @@ window.AWIM = window.AWIM || {};
   }
 
   function tampilkanHasil(p, atlet) {
+    const kat = A.Kriteria.kategori(atlet.gender, p.umur, p.bodyFat);
+    const bfTampil = kat.bf != null ? kat.bf : p.bodyFat;
     const di = U.infoDelta(A.Data.delta(p));
     const item = (label, isi) => `<div><span>${label}</span><strong>${isi}</strong></div>`;
     const box = U.$('#hasil-ukur');
     box.innerHTML = `
-      <div class="hasil-head ${p.kategoriIndex != null ? `kat-${p.kategoriIndex}` : 'kat-na'}">
+      <div class="hasil-head ${kat.index != null ? `kat-${kat.index}` : 'kat-na'}">
         <p>Hasil menunjukkan</p>
-        <h3>${U.esc((p.kategori || 'Kategori tidak tersedia').toUpperCase())}</h3>
-        <span>${U.esc(atlet.nama)} · ${JK[atlet.gender]} · ${p.umur} th${p.kelompokUmur ? ` (kelompok ${p.kelompokUmur})` : ''}</span>
+        <h3>${U.esc((kat.nama || 'Kategori tidak tersedia').toUpperCase())}</h3>
+        <span>${U.esc(atlet.nama)} · ${JK[atlet.gender]} · ${p.umur} th${kat.kelompok ? ` (kelompok ${kat.kelompok})` : ''}</span>
       </div>
       <div class="hasil-grid">
-        ${item('Lemak Badan', `${U.angka(p.bodyFat, 2)} %`)}
+        ${item('Lemak Badan', `${U.angka(bfTampil, 2)} %`)}
         ${item('Massa Lemak (FM)', `${U.angka(p.fatMass, 2)} kg`)}
         ${item('Massa Tanpa Lemak (FFM)', `${U.angka(p.fatFreeMass, 2)} kg`)}
         ${item('Densitas Tubuh', `${U.angka(p.bodyDensity, 4)} g/cm³`)}
@@ -444,6 +447,8 @@ window.AWIM = window.AWIM || {};
 
     U.$('#tabel-atlet tbody').innerHTML = rows.map((r, i) => {
       const p = r.akhir;
+      const kat = p ? A.Kriteria.kategori(r.atlet.gender, p.umur, p.bodyFat) : null;
+      const bfTampil = kat && kat.bf != null ? kat.bf : (p ? p.bodyFat : null);
       const di = U.infoDelta(r.delta);
       return `
         <tr>
@@ -452,8 +457,8 @@ window.AWIM = window.AWIM || {};
           <td data-label="JK">${JK[r.atlet.gender]}</td>
           <td data-label="Umur">${p ? `${p.umur} th` : '-'}</td>
           <td data-label="BB">${p ? `${U.angka(p.beratBadan, 1)} kg` : '-'}</td>
-          <td data-label="% Lemak">${p ? `<strong>${U.angka(p.bodyFat, 2)}%</strong>` : '-'}</td>
-          <td data-label="Kategori">${p ? A.Kriteria.badge(p.kategoriIndex, p.kategori) : '<span class="badge badge-abu">Belum dites</span>'}</td>
+          <td data-label="% Lemak">${p ? `<strong>${U.angka(bfTampil, 2)}%</strong>` : '-'}</td>
+          <td data-label="Kategori">${p ? A.Kriteria.badge(kat.index, kat.nama) : '<span class="badge badge-abu">Belum dites</span>'}</td>
           <td data-label="Tes Terakhir">${p ? U.tglPendek(p.tanggal) : '-'}</td>
           <td data-label="Δ % Lemak">${di ? `<span class="delta delta-${di.cls}">${di.teks}</span>` : '-'}</td>
           <td data-label="Status">${di ? `<span class="tren tren-${di.cls}">${di.simbol} ${di.label}</span>` : (p ? '<span class="tren">Tes pertama</span>' : '-')}</td>
@@ -516,6 +521,8 @@ window.AWIM = window.AWIM || {};
     const r = A.Data.riwayat(id);
     const baris = [...r].reverse().map((p) => {
       const s = A.Data.sesi(p.sesiId);
+      const kat = A.Kriteria.kategori(a.gender, p.umur, p.bodyFat);
+      const bfTampil = kat.bf != null ? kat.bf : p.bodyFat;
       const di = U.infoDelta(A.Data.delta(p));
       return `
         <tr>
@@ -524,10 +531,10 @@ window.AWIM = window.AWIM || {};
           <td data-label="Umur">${p.umur} th</td>
           <td data-label="BB">${U.angka(p.beratBadan, 1)} kg</td>
           <td data-label="Σ Skinfold">${U.angka(p.S, 1)} mm</td>
-          <td data-label="% Lemak"><strong>${U.angka(p.bodyFat, 2)}%</strong></td>
+          <td data-label="% Lemak"><strong>${U.angka(bfTampil, 2)}%</strong></td>
           <td data-label="FM">${U.angka(p.fatMass, 2)} kg</td>
           <td data-label="FFM">${U.angka(p.fatFreeMass, 2)} kg</td>
-          <td data-label="Kategori">${A.Kriteria.badge(p.kategoriIndex, p.kategori)}</td>
+          <td data-label="Kategori">${A.Kriteria.badge(kat.index, kat.nama)}</td>
           <td data-label="Δ">${di ? `<span class="tren tren-${di.cls}">${di.simbol} ${di.teks}</span>` : '-'}</td>
           <td data-label="Hapus"><button type="button" class="ikon-hapus" data-hapus-ukur="${p.id}" aria-label="Hapus pengukuran ${U.tglPendek(p.tanggal)}">&times;</button></td>
         </tr>`;

@@ -85,7 +85,9 @@ window.AWIM = window.AWIM || {};
     // Jumlah 4 titik skinfold
     const S = abdomen + suprailiac + triceps + thigh;
     const bodyDensity = bodyDensityJP4(S, umur);
-    const bodyFat = siri(bodyDensity);
+    const rawBf = siri(bodyDensity);
+    // Bulatkan %BF ke 2 desimal agar angka tampilan & klasifikasi kategori selalu selaras
+    const bodyFat = Math.round(rawBf * 100) / 100;
     const fatMass = (bodyFat / 100) * beratBadan;
     const fatFreeMass = beratBadan - fatMass;
     return { S, bodyDensity, bodyFat, fatMass, fatFreeMass };

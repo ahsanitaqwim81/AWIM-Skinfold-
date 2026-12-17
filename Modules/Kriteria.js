@@ -1,7 +1,9 @@
 /* =========================================================
    AWIM - Modul Kriteria Kadar Lemak
-   Satu sumber data untuk: tabel kriteria (tampilan) dan
-   penentuan kategori hasil pengukuran.
+   Batas Nyata Kelas Kontinu (Real Class Limits) diadaptasi dari
+   NSCA's Essentials of Personal Training (3rd ed., Table 11.10, hlm. 250).
+   Satu sumber data untuk: klasifikasi kalkulator, dashboard, laporan PDF,
+   dan tampilan tabel Kriteria di halaman Home.
    ========================================================= */
 window.AWIM = window.AWIM || {};
 
@@ -17,71 +19,109 @@ window.AWIM = window.AWIM || {};
     'Bagus',
     'Lebih Gemuk dari Rata-rata',
     'Gemuk',
-    'Obesitas'
+    'Sangat Gemuk'
   ];
 
   const KELOMPOK_UMUR = [
-    { label: '6–17', min: 6, max: 17 },
-    { label: '18–25', min: 18, max: 25 },
-    { label: '26–35', min: 26, max: 35 },
-    { label: '36–45', min: 36, max: 45 },
-    { label: '46–55', min: 46, max: 55 },
-    { label: '56–65', min: 56, max: 65 },
-    { label: '66+', min: 66, max: Infinity }
+    { label: '6–17', header: '6–17 th*', min: 6, max: 17 },
+    { label: '18–25', header: '18–25 th', min: 18, max: 25 },
+    { label: '26–35', header: '26–35 th', min: 26, max: 35 },
+    { label: '36–45', header: '36–45 th', min: 36, max: 45 },
+    { label: '46–55', header: '46–55 th', min: 46, max: 55 },
+    { label: '56–65', header: '56–65 th', min: 56, max: 65 },
+    { label: '66+', header: '66+ th', min: 66, max: Infinity }
   ];
 
-  // Baris = kategori (urutan KATEGORI), kolom = kelompok umur. "–" = tidak tersedia.
-  const TABEL = {
+  // Batas nyata kelas kontinu (Real Class Limits) tanpa celah.
+  // Kolom 0 (6–17 th): [b0, b1, b3, b5Max] -> <b0 (0), <b1 (1), <b3 (3), <=b5Max (5), >b5Max (6)
+  // Kolom 1–6 (18+ th): [b0, b1, b2, b3, b4, b5] -> <b0 (0), <b1 (1), <b2 (2), <b3 (3), <b4 (4), <b5 (5), >=b5 (6)
+  const BATAS = {
     male: [
-      ['<5', '3–7', '4–10', '5–13', '8–16', '11–17', '12–18'],
-      ['5–10', '8–10', '11–13', '14–17', '17–19', '18–21', '19–20'],
-      ['–', '11–12', '14–16', '18–20', '20–22', '22–23', '21–22'],
-      ['11–25', '13–15', '17–19', '21–22', '23–24', '24–25', '23–24'],
-      ['–', '16–18', '20–22', '23–25', '25–27', '26–27', '25–26'],
-      ['26–31', '19–21', '23–26', '26–28', '28–30', '28–29', '27–29'],
-      ['>31', '22–35', '27–38', '29–39', '31–40', '31–40', '30–39']
+      [5, 10.5, 25.5, 31],
+      [7.5, 10.5, 12.5, 15.5, 18.5, 22],
+      [10.5, 13.5, 16.5, 19.5, 22.5, 26.5],
+      [14, 17.5, 20.5, 22.5, 25.5, 28.5],
+      [16.5, 19.5, 22.5, 24.5, 27.5, 30.5],
+      [18, 21.5, 23.5, 25.5, 27.5, 30],
+      [18.5, 20.5, 22.5, 24.5, 26.5, 29.5]
     ],
     female: [
-      ['<12', '9–17', '7–16', '9–18', '12–21', '12–22', '11–20'],
-      ['12–15', '18–19', '17–20', '19–22', '22–25', '23–26', '21–25'],
-      ['–', '20–21', '21–22', '23–25', '26–28', '27–29', '26–28'],
-      ['16–30', '22–23', '23–25', '26–28', '29–30', '30–32', '29–31'],
-      ['–', '24–26', '26–28', '29–31', '31–33', '33–35', '32–34'],
-      ['31–36', '27–30', '29–32', '32–35', '34–37', '36–38', '35–37'],
-      ['>36', '31–43', '33–46', '36–47', '38–50', '39–49', '38–45']
+      [12, 15.5, 30.5, 36],
+      [17.5, 19.5, 21.5, 23.5, 26.5, 31],
+      [17, 20.5, 22.5, 25.5, 28.5, 33],
+      [18.5, 22.5, 25.5, 28.5, 31.5, 36],
+      [22, 25.5, 28.5, 30.5, 33.5, 38],
+      [23, 26.5, 29.5, 32.5, 35.5, 38.5],
+      [21, 25.5, 28.5, 31.5, 34.5, 37.5]
     ]
   };
 
-  /** Batas bawah sebuah sel tabel. null = kategori tidak tersedia. */
-  function batasBawah(sel) {
-    if (sel === '–') return null;
-    if (sel.startsWith('<')) return -Infinity;
-    if (sel.startsWith('>')) return Number(sel.slice(1)) + 1;
-    return Number(sel.split('–')[0]);
+  // Format tampilan tabel norma (ringkas tanpa ",00", koma desimal, "—" untuk sel tidak aktif usia 6–17)
+  const TABEL = {
+    male: [
+      ['< 5%', '≤ 7,49%', '≤ 10,49%', '≤ 13,99%', '≤ 16,49%', '≤ 17,99%', '≤ 18,49%'],
+      ['5–10,49%', '7,5–10,49%', '10,5–13,49%', '14–17,49%', '16,5–19,49%', '18–21,49%', '18,5–20,49%'],
+      ['—', '10,5–12,49%', '13,5–16,49%', '17,5–20,49%', '19,5–22,49%', '21,5–23,49%', '20,5–22,49%'],
+      ['10,5–25,49%', '12,5–15,49%', '16,5–19,49%', '20,5–22,49%', '22,5–24,49%', '23,5–25,49%', '22,5–24,49%'],
+      ['—', '15,5–18,49%', '19,5–22,49%', '22,5–25,49%', '24,5–27,49%', '25,5–27,49%', '24,5–26,49%'],
+      ['25,5–31%', '18,5–21,99%', '22,5–26,49%', '25,5–28,49%', '27,5–30,49%', '27,5–29,99%', '26,5–29,49%'],
+      ['> 31%', '≥ 22%', '≥ 26,5%', '≥ 28,5%', '≥ 30,5%', '≥ 30%', '≥ 29,5%']
+    ],
+    female: [
+      ['< 12%', '≤ 17,49%', '≤ 16,99%', '≤ 18,49%', '≤ 21,99%', '≤ 22,99%', '≤ 20,99%'],
+      ['12–15,49%', '17,5–19,49%', '17–20,49%', '18,5–22,49%', '22–25,49%', '23–26,49%', '21–25,49%'],
+      ['—', '19,5–21,49%', '20,5–22,49%', '22,5–25,49%', '25,5–28,49%', '26,5–29,49%', '25,5–28,49%'],
+      ['15,5–30,49%', '21,5–23,49%', '22,5–25,49%', '25,5–28,49%', '28,5–30,49%', '29,5–32,49%', '28,5–31,49%'],
+      ['—', '23,5–26,49%', '25,5–28,49%', '28,5–31,49%', '30,5–33,49%', '32,5–35,49%', '31,5–34,49%'],
+      ['30,5–36%', '26,5–30,99%', '28,5–32,99%', '31,5–35,99%', '33,5–37,99%', '35,5–38,49%', '34,5–37,49%'],
+      ['> 36%', '≥ 31%', '≥ 33%', '≥ 36%', '≥ 38%', '≥ 38,5%', '≥ 37,5%']
+    ]
+  };
+
+  function bulatkanBf(rawBf) {
+    return Math.round(Number(rawBf) * 100) / 100;
   }
 
   function kelompokUmur(umur) {
-    const u = Math.floor(umur);
+    const u = Math.floor(Number(umur));
     return KELOMPOK_UMUR.findIndex((k) => u >= k.min && u <= k.max);
   }
 
   /**
-   * Menentukan kategori kadar lemak.
-   * Nilai masuk ke kategori terakhir yang batas bawahnya <= %lemak
-   * (nilai desimal di antara dua rentang tetap di kategori bawah).
+   * Menentukan kategori kadar lemak menggunakan Batas Nyata Kelas Kontinu.
+   * Nilai %BF dibulatkan terlebih dahulu ke 2 angka di belakang koma agar
+   * label kategori selalu 100% selaras dengan angka yang ditampilkan di layar.
    */
-  function kategori(gender, umur, bf) {
+  function kategori(gender, umur, rawBf) {
     const kol = kelompokUmur(umur);
-    const tabel = TABEL[gender];
-    if (kol < 0 || !tabel) {
-      return { index: null, nama: null, kelompok: null };
+    const daftar = BATAS[gender];
+    if (kol < 0 || !daftar || rawBf == null || !isFinite(Number(rawBf))) {
+      return { index: null, nama: null, kelompok: null, bf: null };
     }
-    let idx = 0;
-    tabel.forEach((baris, i) => {
-      const min = batasBawah(baris[kol]);
-      if (min != null && bf >= min) idx = i;
-    });
-    return { index: idx, nama: KATEGORI[idx], kelompok: KELOMPOK_UMUR[kol].label };
+
+    const bf = bulatkanBf(rawBf);
+    const b = daftar[kol];
+    let idx;
+
+    if (kol === 0) {
+      // Kelompok 6–17 tahun: 5 kategori aktif (tanpa Lebih Kurus/Lebih Gemuk dari Rata-rata)
+      if (bf < b[0]) idx = 0;
+      else if (bf < b[1]) idx = 1;
+      else if (bf < b[2]) idx = 3;
+      else if (bf <= b[3]) idx = 5;
+      else idx = 6;
+    } else {
+      // Kelompok 18+ tahun: 7 kategori aktif kontinu tanpa celah
+      if (bf < b[0]) idx = 0;
+      else if (bf < b[1]) idx = 1;
+      else if (bf < b[2]) idx = 2;
+      else if (bf < b[3]) idx = 3;
+      else if (bf < b[4]) idx = 4;
+      else if (bf < b[5]) idx = 5;
+      else idx = 6;
+    }
+
+    return { index: idx, nama: KATEGORI[idx], kelompok: KELOMPOK_UMUR[kol].label, bf };
   }
 
   function badge(index, nama) {
@@ -92,26 +132,42 @@ window.AWIM = window.AWIM || {};
   function render(selektor) {
     const el = document.querySelector(selektor);
     if (!el) return;
-    const kolom = KELOMPOK_UMUR.map((k) => `<th scope="col">${k.label}</th>`).join('');
-    el.innerHTML = ['male', 'female'].map((g) => `
-      <div class="tabel-wrapper">
-        <table class="tabel-kriteria">
-          <caption class="sr-only">Kriteria kadar lemak ${g === 'male' ? 'pria' : 'wanita'} dalam persen</caption>
-          <thead>
-            <tr><th class="kondisi">Kondisi</th><th colspan="7" class="umur">Umur (tahun)</th></tr>
-            <tr><th colspan="8" class="judul">KRITERIA KADAR LEMAK ${g === 'male' ? 'PRIA' : 'WANITA'}</th></tr>
-            <tr class="sub-umur"><th></th>${kolom}</tr>
-          </thead>
-          <tbody>
-            ${TABEL[g].map((baris, i) => `
-              <tr>
-                <th scope="row"><i class="dot kat-${i}"></i>${KATEGORI[i]}</th>
-                ${baris.map((v) => `<td>${U.esc(v)}</td>`).join('')}
-              </tr>`).join('')}
-          </tbody>
-        </table>
-      </div>`).join('');
+    const kolom = KELOMPOK_UMUR.map((k) => `<th scope="col">${U.esc(k.header)}</th>`).join('');
+
+    const tabelHtml = ['male', 'female'].map((g) => {
+      const labelJk = g === 'male' ? 'Pria' : 'Wanita';
+      return `
+        <div class="kriteria-blok">
+          <h3 class="kriteria-subjudul">Kriteria Kadar Lemak ${labelJk} (% Lemak Tubuh)</h3>
+          <div class="tabel-wrapper kriteria-scroll" tabindex="0" role="region" aria-label="Tabel kriteria kadar lemak ${labelJk.toLowerCase()}">
+            <table class="tabel-kriteria">
+              <caption class="sr-only">Kriteria kadar lemak ${labelJk.toLowerCase()} (% lemak tubuh) berdasarkan kelompok usia</caption>
+              <thead>
+                <tr>
+                  <th scope="col" class="kol-kategori">Kategori</th>
+                  ${kolom}
+                </tr>
+              </thead>
+              <tbody>
+                ${TABEL[g].map((baris, i) => `
+                  <tr>
+                    <th scope="row" class="kol-kategori"><i class="dot kat-${i}" aria-hidden="true"></i><span>${U.esc(KATEGORI[i])}</span></th>
+                    ${baris.map((v) => `<td class="${v === '—' ? 'sel-kosong' : 'sel-angka'}">${U.esc(v)}</td>`).join('')}
+                  </tr>`).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>`;
+    }).join('');
+
+    const catatanHtml = `
+      <div class="kriteria-catatan">
+        <p>*Khusus kelompok usia 6–17 tahun (Lohman et al.), tersedia 5 kategori aktif dan kategori Sangat Kurus (&lt; 5% pria / &lt; 12% wanita) tidak disarankan secara medis.</p>
+        <p><strong>Sumber:</strong> Diadaptasi dari <em>NSCA’s Essentials of Personal Training</em> (3rd ed., Table 11.10, hlm. 250). Rentang bilangan bulat asli dikonversi ke batas nyata kelas kontinu (<em>Real Class Limits</em>) agar seluruh hasil perhitungan desimal terklasifikasi presisi tanpa celah.</p>
+      </div>`;
+
+    el.innerHTML = tabelHtml + catatanHtml;
   }
 
-  A.Kriteria = { KATEGORI, KELOMPOK_UMUR, TABEL, kategori, badge, render };
+  A.Kriteria = { KATEGORI, KELOMPOK_UMUR, BATAS, TABEL, bulatkanBf, kategori, badge, render };
 })(window.AWIM);
