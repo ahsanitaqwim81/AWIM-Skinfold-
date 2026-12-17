@@ -90,7 +90,7 @@ window.AWIM = window.AWIM || {};
   const U = A.U;
 
   // ================= SINKRONISASI CLOUD (GOOGLE SHEETS) =================
-  const syncTimers = {};
+  const syncQueues = {};
 
   function setSyncStatus(state, teks) {
     const el = U.$('#sync-status');
@@ -192,6 +192,7 @@ window.AWIM = window.AWIM || {};
     if (A.Data.kode === unitId) setSyncStatus('saving', 'Menyimpan ke cloud...');
 
     try {
+      console.log('Mengirim ke Google Sheets:', unitId);
       const resp = await fetch(GSHEET_API_URL, {
         method: 'POST',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
@@ -208,35 +209,36 @@ window.AWIM = window.AWIM || {};
       if (A.Data.kode === unitId) setSyncStatus('saved', 'Tersimpan');
       return { ok: true, response: json };
     } catch (err) {
+      console.error('Gagal kirim ke Google Sheets:', err);
       if (A.Data.kode === unitId) setSyncStatus('offline', 'Tersimpan lokal (offline)');
       return { ok: false, offline: true, error: err };
     }
   }
 
   /**
-   * Menjadwalkan sinkronisasi ke cloud (menggabungkan 2 perubahan beruntun seperti
-   * tambahAtlet + simpanPengukuran menjadi satu request POST per unitId).
+   * Dipanggil SETIAP KALI data unit disimpan ke localStorage.
+   * Langsung memanggil saveUnitDataToCloud (tanpa debounce). Request per unit diantrikan
+   * berurutan agar versi data terbaru selalu tiba terakhir di Google Sheets.
    */
   function jadwalkanSimpanCloud(unitId, fullData) {
-    if (!unitId || !fullData) return;
+    if (!unitId || !fullData) return Promise.resolve({ ok: false });
     const def = OFFICIAL_UNITS[unitId];
-    if (!def) return;
+    if (!def) return Promise.resolve({ ok: false });
     const teamName = (typeof fullData.teamName === 'string' && fullData.teamName.trim())
       ? fullData.teamName.trim()
       : def.teamName;
-    const payload = {
+    // Snapshot data saat ini (salinan) agar tidak berubah sebelum request benar-benar dikirim
+    const payload = JSON.parse(JSON.stringify({
       sesi: Array.isArray(fullData.sesi) ? fullData.sesi : [],
       atlet: Array.isArray(fullData.atlet) ? fullData.atlet : [],
       pengukuran: Array.isArray(fullData.pengukuran) ? fullData.pengukuran : [],
       pengaturan: fullData.pengaturan && typeof fullData.pengaturan === 'object' ? fullData.pengaturan : {}
-    };
+    }));
 
-    if (A.Data.kode === unitId) setSyncStatus('saving', 'Menyimpan ke cloud...');
-    clearTimeout(syncTimers[unitId]);
-    syncTimers[unitId] = setTimeout(() => {
-      delete syncTimers[unitId];
-      saveUnitDataToCloud(unitId, teamName, payload);
-    }, 100);
+    const sebelumnya = syncQueues[unitId] || Promise.resolve();
+    const berikutnya = sebelumnya.then(() => saveUnitDataToCloud(unitId, teamName, payload));
+    syncQueues[unitId] = berikutnya.catch(() => { /* error sudah dicatat di saveUnitDataToCloud */ });
+    return berikutnya;
   }
 
   A.Cloud = {

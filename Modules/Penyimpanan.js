@@ -32,6 +32,19 @@ window.AWIM = window.AWIM || {};
     }
   }
 
+  /**
+   * Setiap penyimpanan ke localStorage WAJIB diikuti pemanggilan saveUnitDataToCloud.
+   * Tidak ada guard senyap: jika fungsi cloud belum tersedia, tampil peringatan di console.
+   */
+  function kirimKeCloud(unitId, d) {
+    if (!d) return;
+    if (!A.Cloud || typeof A.Cloud.jadwalkanSimpan !== 'function') {
+      console.warn('AWIM.Cloud belum tersedia (Script.js belum termuat / cache lama). Data hanya tersimpan di localStorage:', unitId);
+      return;
+    }
+    A.Cloud.jadwalkanSimpan(unitId, d);
+  }
+
   // ---------------- Registri 3 Unit Resmi ----------------
   function resmi(unitId) {
     const daftar = A.OFFICIAL_UNITS || {};
@@ -60,7 +73,7 @@ window.AWIM = window.AWIM || {};
       d.teamName = nama;
       Store.tulisData(unitId, d);
       if (Data.kode === unitId && Data.d) Data.d.teamName = nama;
-      if (A.Cloud && A.Cloud.jadwalkanSimpan) A.Cloud.jadwalkanSimpan(unitId, d);
+      kirimKeCloud(unitId, d);
       return Store.ambilTim(unitId);
     },
 
@@ -123,7 +136,7 @@ window.AWIM = window.AWIM || {};
     simpan() {
       if (!this.kode) return;
       Store.tulisData(this.kode, this.d);
-      if (A.Cloud && A.Cloud.jadwalkanSimpan) A.Cloud.jadwalkanSimpan(this.kode, this.d);
+      kirimKeCloud(this.kode, this.d);
     },
 
     // ----- Sesi -----
