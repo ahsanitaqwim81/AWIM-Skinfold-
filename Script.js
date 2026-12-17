@@ -193,6 +193,7 @@ window.AWIM = window.AWIM || {};
 
     try {
       console.log('Mengirim ke Google Sheets:', unitId);
+      console.log('POST KE GSHEET JALAN');
       const resp = await fetch(GSHEET_API_URL, {
         method: 'POST',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },

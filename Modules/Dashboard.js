@@ -370,21 +370,25 @@ window.AWIM = window.AWIM || {};
       U.toast('Hasil perhitungan tidak valid. Periksa kembali data pengukuran.', 'error');
       return;
     }
-    if (baru) atlet = A.Data.tambahAtlet(baru);
-
-    const kat = A.Kriteria.kategori(atlet.gender, nilai.umur, hasil.bodyFat);
-    const p = A.Data.simpanPengukuran({
-      id: U.uid('ukr'),
-      atletId: atlet.id,
-      sesiId: sesi.id,
-      tanggal: sesi.tanggal,
-      ...nilai,
-      ...hasil,
-      kategoriIndex: kat.index,
-      kategori: kat.nama,
-      kelompokUmur: kat.kelompok,
-      alat: (A.Store.getAktif() || {}).alat || '-',
-      dibuat: new Date().toISOString()
+    // Simpan ke localStorage (atlet baru + pengukuran) tanpa kirim cloud dulu;
+    // pengiriman ke Google Sheets dilakukan langsung di bawah, tepat di notifikasi "tersimpan".
+    let p;
+    A.Data.tanpaCloud(() => {
+      if (baru) atlet = A.Data.tambahAtlet(baru);
+      const kat = A.Kriteria.kategori(atlet.gender, nilai.umur, hasil.bodyFat);
+      p = A.Data.simpanPengukuran({
+        id: U.uid('ukr'),
+        atletId: atlet.id,
+        sesiId: sesi.id,
+        tanggal: sesi.tanggal,
+        ...nilai,
+        ...hasil,
+        kategoriIndex: kat.index,
+        kategori: kat.nama,
+        kelompokUmur: kat.kelompok,
+        alat: (A.Store.getAktif() || {}).alat || '-',
+        dibuat: new Date().toISOString()
+      });
     });
 
     // Siapkan form untuk input berikutnya
@@ -396,6 +400,14 @@ window.AWIM = window.AWIM || {};
     render();
     renderSelectAtlet(atlet.id);
     tampilkanHasil(p, atlet);
+
+    // === KIRIM KE GOOGLE SHEETS (POST) langsung dari titik simpan ===
+    A.saveUnitDataToCloud(A.Data.kode, A.Data.d.teamName, {
+      sesi: A.Data.d.sesi,
+      atlet: A.Data.d.atlet,
+      pengukuran: A.Data.d.pengukuran,
+      pengaturan: A.Data.d.pengaturan
+    });
     U.toast(`Pengukuran ${atlet.nama} tersimpan.`, 'sukses');
   }
 

@@ -133,9 +133,22 @@ window.AWIM = window.AWIM || {};
 
     tutup() { this.kode = null; this.d = null; },
 
+    _tundaCloud: 0,
+
+    /**
+     * Menjalankan beberapa perubahan sekaligus: semua disimpan ke localStorage,
+     * tetapi pengiriman ke Google Sheets ditunda dan dilakukan EKSPLISIT oleh pemanggil
+     * (lihat onSimpanUkur di Dashboard.js) sehingga hanya 1 POST per aksi.
+     */
+    tanpaCloud(fn) {
+      this._tundaCloud++;
+      try { return fn(); } finally { this._tundaCloud--; }
+    },
+
     simpan() {
       if (!this.kode) return;
       Store.tulisData(this.kode, this.d);
+      if (this._tundaCloud > 0) return;
       kirimKeCloud(this.kode, this.d);
     },
 
