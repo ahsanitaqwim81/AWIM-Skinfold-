@@ -499,7 +499,22 @@ h1, h2, h3, h4 { line-height: 1.25; color: var(--primer); }
 }
 .dash-judul-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 8px; }
 .dash-edit-btn { padding: 5px 12px; font-size: 12px; }
-.dash-meta { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 14px; color: #e3e2f0; }
+.dash-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; font-size: 14px; color: #e3e2f0; }
+.sync-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
+}
+.sync-status::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.sync-loading, .sync-saving { background: rgba(255, 196, 0, 0.22); color: #ffe07a; }
+.sync-saved { background: rgba(46, 158, 91, 0.28); color: #b7f5cf; }
+.sync-offline { background: rgba(255, 255, 255, 0.15); color: #e3e2f0; }
 .dash-header-aksi { display: flex; flex-wrap: wrap; gap: 10px; }
 
 .dash-stat { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin: 20px 0; }

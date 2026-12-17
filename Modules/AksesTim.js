@@ -43,6 +43,7 @@ window.AWIM = window.AWIM || {};
   function keluar() {
     A.Store.hapusAktif();
     A.Data.tutup();
+    if (A.Cloud && A.Cloud.setStatus) A.Cloud.setStatus('', '');
     A.App.perbaruiStatusTim();
     U.toast('Sesi unit ditutup. Silakan pindai atau masukkan kode unit QR lain.', 'info');
     A.App.buka('akses');

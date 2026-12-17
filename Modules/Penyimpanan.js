@@ -60,6 +60,7 @@ window.AWIM = window.AWIM || {};
       d.teamName = nama;
       Store.tulisData(unitId, d);
       if (Data.kode === unitId && Data.d) Data.d.teamName = nama;
+      if (A.Cloud && A.Cloud.jadwalkanSimpan) A.Cloud.jadwalkanSimpan(unitId, d);
       return Store.ambilTim(unitId);
     },
 
@@ -119,7 +120,11 @@ window.AWIM = window.AWIM || {};
 
     tutup() { this.kode = null; this.d = null; },
 
-    simpan() { if (this.kode) Store.tulisData(this.kode, this.d); },
+    simpan() {
+      if (!this.kode) return;
+      Store.tulisData(this.kode, this.d);
+      if (A.Cloud && A.Cloud.jadwalkanSimpan) A.Cloud.jadwalkanSimpan(this.kode, this.d);
+    },
 
     // ----- Sesi -----
     sesi(id) { return this.d.sesi.find((s) => s.id === id) || null; },

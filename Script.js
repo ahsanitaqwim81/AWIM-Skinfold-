@@ -10,6 +10,9 @@ window.AWIM = window.AWIM || {};
 (function (A) {
   'use strict';
 
+  // ================= KONFIGURASI GOOGLE SHEETS WEB APP API =================
+  const GSHEET_API_URL = 'https://script.google.com/macros/s/AKfycbzWb86nYWFnXnYr0j_2CDNFaX-i8HDy91TAGYQeuVyylLsfCJRTLE6zhrHkHgxyVS-nfg/exec';
+
   // ================= DAFTAR 3 KODE QR RESMI (WHITELIST) =================
   const OFFICIAL_UNITS = {
     'AWIM-001': { unitId: 'AWIM-001', teamName: 'Tim Unit 01' },
@@ -40,6 +43,7 @@ window.AWIM = window.AWIM || {};
     return Object.prototype.hasOwnProperty.call(OFFICIAL_UNITS, kode) ? kode : null;
   }
 
+  A.GSHEET_API_URL = GSHEET_API_URL;
   A.OFFICIAL_UNITS = OFFICIAL_UNITS;
   A.parseUnitCode = parseUnitCode;
 
@@ -85,6 +89,168 @@ window.AWIM = window.AWIM || {};
 
   const U = A.U;
 
+  // ================= SINKRONISASI CLOUD (GOOGLE SHEETS) =================
+  const syncTimers = {};
+
+  function setSyncStatus(state, teks) {
+    const el = U.$('#sync-status');
+    if (!el) return;
+    if (!teks) {
+      el.hidden = true;
+      el.textContent = '';
+      el.className = 'sync-status';
+      return;
+    }
+    el.hidden = false;
+    el.textContent = teks;
+    el.className = `sync-status sync-${state}`;
+  }
+
+  function normalisasiDataCloud(rawData, teamName) {
+    let d = rawData;
+    if (typeof d === 'string' && d.trim()) {
+      try { d = JSON.parse(d); } catch (e) { d = null; }
+    }
+    if (d && typeof d === 'object' && !Array.isArray(d)) {
+      return {
+        teamName,
+        sesi: Array.isArray(d.sesi) ? d.sesi : [],
+        atlet: Array.isArray(d.atlet) ? d.atlet : [],
+        pengukuran: Array.isArray(d.pengukuran) ? d.pengukuran : [],
+        pengaturan: d.pengaturan && typeof d.pengaturan === 'object' ? d.pengaturan : {}
+      };
+    }
+    if (Array.isArray(d) && d.length === 1 && d[0] && typeof d[0] === 'object' &&
+        (Array.isArray(d[0].atlet) || Array.isArray(d[0].sesi))) {
+      return normalisasiDataCloud(d[0], teamName);
+    }
+    return {
+      teamName,
+      sesi: [],
+      atlet: [],
+      pengukuran: [],
+      pengaturan: {}
+    };
+  }
+
+  /**
+   * Memuat data tim & atlet dari Google Sheets Web App berdasarkan unitId.
+   * Jika gagal/offline, tetap mempertahankan data cadangan dari localStorage.
+   */
+  async function loadUnitDataFromCloud(unitId) {
+    if (!unitId || !Object.prototype.hasOwnProperty.call(OFFICIAL_UNITS, unitId)) {
+      return { ok: false, offline: false };
+    }
+    if (A.Data.kode === unitId) setSyncStatus('loading', 'Memuat dari cloud...');
+
+    try {
+      const resp = await fetch(`${GSHEET_API_URL}?unitId=${encodeURIComponent(unitId)}`, {
+        method: 'GET',
+        cache: 'no-store'
+      });
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      const json = await resp.json();
+
+      if (json && json.status === 'ok') {
+        const def = OFFICIAL_UNITS[unitId];
+        const timLokal = A.Store.ambilTim(unitId);
+        const teamName = (typeof json.teamName === 'string' && json.teamName.trim())
+          ? json.teamName.trim()
+          : (timLokal ? timLokal.teamName : def.teamName);
+        const normalized = normalisasiDataCloud(json.data, teamName);
+
+        // Perbarui cache localStorage untuk unit ini saja
+        A.Store.tulisData(unitId, normalized);
+
+        // Perbarui state & tampilan dashboard hanya jika unit ini masih aktif
+        if (A.Data.kode === unitId) {
+          A.Data.muat(unitId);
+          App.perbaruiStatusTim();
+          A.Dashboard.render();
+          setSyncStatus('saved', 'Tersimpan');
+        }
+        return { ok: true, data: normalized };
+      }
+
+      if (A.Data.kode === unitId) setSyncStatus('offline', 'Offline (cache lokal)');
+      return { ok: false, offline: false };
+    } catch (err) {
+      // Fallback aman ke cache localStorage bila offline atau endpoint gagal
+      if (A.Data.kode === unitId) setSyncStatus('offline', 'Offline (cache lokal)');
+      return { ok: false, offline: true, error: err };
+    }
+  }
+
+  /**
+   * Menyimpan data tim & atlet unit tertentu ke Google Sheets Web App API.
+   * Menggunakan Content-Type text/plain agar bebas CORS preflight di Apps Script.
+   */
+  async function saveUnitDataToCloud(unitId, teamName, data) {
+    if (!unitId || !Object.prototype.hasOwnProperty.call(OFFICIAL_UNITS, unitId)) {
+      return { ok: false };
+    }
+    if (A.Data.kode === unitId) setSyncStatus('saving', 'Menyimpan ke cloud...');
+
+    try {
+      const resp = await fetch(GSHEET_API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ unitId, teamName, data })
+      });
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      let json = null;
+      try { json = await resp.json(); } catch (e) { json = { status: 'ok' }; }
+
+      if (json && json.status && json.status !== 'ok') {
+        throw new Error(json.message || 'Cloud save error');
+      }
+
+      if (A.Data.kode === unitId) setSyncStatus('saved', 'Tersimpan');
+      return { ok: true, response: json };
+    } catch (err) {
+      if (A.Data.kode === unitId) setSyncStatus('offline', 'Tersimpan lokal (offline)');
+      return { ok: false, offline: true, error: err };
+    }
+  }
+
+  /**
+   * Menjadwalkan sinkronisasi ke cloud (menggabungkan 2 perubahan beruntun seperti
+   * tambahAtlet + simpanPengukuran menjadi satu request POST per unitId).
+   */
+  function jadwalkanSimpanCloud(unitId, fullData) {
+    if (!unitId || !fullData) return;
+    const def = OFFICIAL_UNITS[unitId];
+    if (!def) return;
+    const teamName = (typeof fullData.teamName === 'string' && fullData.teamName.trim())
+      ? fullData.teamName.trim()
+      : def.teamName;
+    const payload = {
+      sesi: Array.isArray(fullData.sesi) ? fullData.sesi : [],
+      atlet: Array.isArray(fullData.atlet) ? fullData.atlet : [],
+      pengukuran: Array.isArray(fullData.pengukuran) ? fullData.pengukuran : [],
+      pengaturan: fullData.pengaturan && typeof fullData.pengaturan === 'object' ? fullData.pengaturan : {}
+    };
+
+    if (A.Data.kode === unitId) setSyncStatus('saving', 'Menyimpan ke cloud...');
+    clearTimeout(syncTimers[unitId]);
+    syncTimers[unitId] = setTimeout(() => {
+      delete syncTimers[unitId];
+      saveUnitDataToCloud(unitId, teamName, payload);
+    }, 100);
+  }
+
+  A.Cloud = {
+    url: GSHEET_API_URL,
+    load: loadUnitDataFromCloud,
+    save: saveUnitDataToCloud,
+    jadwalkanSimpan: jadwalkanSimpanCloud,
+    setStatus: setSyncStatus
+  };
+  A.loadUnitDataFromCloud = loadUnitDataFromCloud;
+  A.saveUnitDataToCloud = saveUnitDataToCloud;
+  window.loadUnitDataFromCloud = loadUnitDataFromCloud;
+  window.saveUnitDataToCloud = saveUnitDataToCloud;
+
   /**
    * Validasi & login eksklusif 3 kode QR resmi (AWIM-001, AWIM-002, AWIM-003).
    * Mendukung teks polos maupun URL berparameter (?unit=AWIM-001).
@@ -115,6 +281,9 @@ window.AWIM = window.AWIM || {};
 
     U.toast(`Berhasil masuk ke ${tim.teamName} (${unitId}).`, 'sukses');
     App.buka('dashboard');
+
+    // Sinkronkan data terbaru unit ini dari Google Sheets (tetap aman bila offline)
+    loadUnitDataFromCloud(unitId);
     return true;
   }
 
@@ -288,8 +457,11 @@ window.AWIM = window.AWIM || {};
 
     // Pulihkan sesi unit aktif (hanya jika termasuk 3 kode resmi)
     const ak = A.Store.getAktif();
-    if (ak && A.Store.ambilTim(ak.unitId)) A.Data.muat(ak.unitId);
-    else A.Store.hapusAktif();
+    if (ak && A.Store.ambilTim(ak.unitId)) {
+      A.Data.muat(ak.unitId);
+    } else {
+      A.Store.hapusAktif();
+    }
     App.perbaruiStatusTim();
 
     document.addEventListener('click', onAksi);
@@ -312,6 +484,7 @@ window.AWIM = window.AWIM || {};
     // Cek otomatis ?unit=... saat halaman dibuka (hasil scan kamera HP bawaan)
     if (!A.Akses.cekURL()) {
       App.route();
+      if (A.Data.aktif) loadUnitDataFromCloud(A.Data.kode);
     }
   }
 
