@@ -525,6 +525,24 @@ window.AWIM = window.AWIM || {};
     } else {
       tanganiAutoLoginURL();
     }
+
+    // Daftarkan Service Worker PWA saat halaman selesai dimuat
+    const daftarkanSW = () => {
+      if (!('serviceWorker' in navigator)) return;
+      const aman = window.location.protocol === 'https:' ||
+        window.location.hostname === 'localhost' ||
+        window.location.hostname === '127.0.0.1';
+      if (!aman) return;
+      navigator.serviceWorker.register('/sw.js')
+        .then((reg) => console.log('Service Worker AWIM aktif:', reg.scope))
+        .catch((err) => console.warn('Gagal mendaftarkan Service Worker:', err));
+    };
+
+    if (document.readyState === 'complete') {
+      daftarkanSW();
+    } else {
+      window.addEventListener('load', daftarkanSW, { once: true });
+    }
   }
 
   init();
