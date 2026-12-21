@@ -491,34 +491,271 @@ window.AWIM = window.AWIM || {};
     if (rw) bukaRiwayat(rw.dataset.riwayat);
   }
 
-  // =================== RIWAYAT ATLET ===================
-  function grafik(r) {
-    const W = 600, H = 170, P = 34;
-    const v = r.map((p) => p.bodyFat);
-    let min = Math.min(...v);
-    let max = Math.max(...v);
-    if (max - min < 1) { const c = (max + min) / 2; min = c - 0.5; max = c + 0.5; }
-    const x = (i) => P + (i * (W - 2 * P)) / (r.length - 1);
-    const y = (n) => H - P - ((n - min) / (max - min)) * (H - 2 * P - 10);
-    const titik = r.map((p, i) => `${x(i).toFixed(1)},${y(p.bodyFat).toFixed(1)}`).join(' ');
-    return `
-      <figure class="grafik">
-        <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Grafik tren persentase lemak tubuh">
-          <line class="sumbu" x1="${P}" y1="${H - P + 6}" x2="${W - P}" y2="${H - P + 6}"/>
-          <polyline class="garis" points="${titik}"/>
-          ${r.map((p, i) => `
-            <circle class="titik-g" cx="${x(i).toFixed(1)}" cy="${y(p.bodyFat).toFixed(1)}" r="5"/>
-            <text class="nilai" x="${x(i).toFixed(1)}" y="${(y(p.bodyFat) - 10).toFixed(1)}" text-anchor="middle">${U.angka(p.bodyFat, 1)}%</text>
-            <text class="tgl" x="${x(i).toFixed(1)}" y="${H - 8}" text-anchor="middle">${U.tglPendek(p.tanggal)}</text>`).join('')}
-        </svg>
-        <figcaption>Tren % lemak tubuh</figcaption>
-      </figure>`;
+  // =================== RIWAYAT ATLET & GRAFIK TREN (SVG MURNI) ===================
+  const trendState = { atletId: null, mode: 'bf', idx: null };
+
+  function tglGrafik(iso) {
+    return iso
+      ? U.dariIso(iso).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' })
+      : '-';
+  }
+
+  function deltaAngka(selisih, satuan) {
+    if (selisih == null || !isFinite(selisih)) return '<span class="trend-delta">Tes pertama</span>';
+    const abs = Math.abs(selisih);
+    const cls = abs < 0.05 ? 'tetap' : (selisih > 0 ? 'naik' : 'turun');
+    const tanda = selisih > 0 ? '+' : (selisih < 0 ? '−' : '±');
+    const sim = cls === 'naik' ? '▲' : (cls === 'turun' ? '▼' : '●');
+    return `<span class="trend-delta delta-${cls}">${sim} ${tanda}${U.angka(abs, 2)} ${satuan}</span>`;
+  }
+
+  function renderInfoTren(a, r, modeAktif, idx) {
+    const info = U.$('#athlete-trend-info');
+    if (!info) return;
+    if (!r.length || idx == null || !r[idx]) {
+      info.hidden = true;
+      info.innerHTML = '';
+      return;
+    }
+    const p = r[idx];
+    const prev = idx > 0 ? r[idx - 1] : null;
+    info.hidden = false;
+
+    if (modeAktif === 'bf') {
+      const kat = A.Kriteria.kategori(a.gender, p.umur, p.bodyFat);
+      const bfVal = kat.bf != null ? kat.bf : p.bodyFat;
+      const prevBf = prev ? (A.Kriteria.kategori(a.gender, prev.umur, prev.bodyFat).bf ?? prev.bodyFat) : null;
+      const di = prevBf != null
+        ? U.infoDelta({
+          nilai: bfVal - prevBf,
+          tren: Math.abs(bfVal - prevBf) < 0.1 ? 'tetap' : (bfVal > prevBf ? 'naik' : 'turun')
+        })
+        : null;
+      const deltaHtml = di
+        ? `<span class="trend-delta delta-${di.cls}">${di.simbol} ${di.teks}% (${di.label})</span>`
+        : '<span class="trend-delta">Tes pertama</span>';
+
+      info.innerHTML = `
+        <span class="trend-info-tgl">${U.tglPendek(p.tanggal)}</span>
+        <span class="trend-info-val"><strong>%BF: ${U.angka(bfVal, 2)}%</strong></span>
+        ${A.Kriteria.badge(kat.index, kat.nama)}
+        ${deltaHtml}`;
+    } else {
+      const dFm = prev ? p.fatMass - prev.fatMass : null;
+      const dFfm = prev ? p.fatFreeMass - prev.fatFreeMass : null;
+      info.innerHTML = `
+        <span class="trend-info-tgl">${U.tglPendek(p.tanggal)}</span>
+        <span class="trend-info-val"><i class="trend-swatch swatch-fm"></i><strong>FM: ${U.angka(p.fatMass, 2)} kg</strong> ${deltaAngka(dFm, 'kg')}</span>
+        <span class="trend-info-val"><i class="trend-swatch swatch-ffm"></i><strong>FFM: ${U.angka(p.fatFreeMass, 2)} kg</strong> ${deltaAngka(dFfm, 'kg')}</span>`;
+    }
+  }
+
+  function sorotTitikTren(idx) {
+    const svg = U.$('#athlete-trend-chart svg');
+    if (!svg) return;
+    U.$$('.trend-pt', svg).forEach((g) => {
+      g.classList.toggle('aktif', Number(g.dataset.trendIdx) === idx);
+    });
+    const guide = U.$('.trend-guide', svg);
+    const pt = U.$(`.trend-pt[data-trend-idx="${idx}"]`, svg);
+    if (guide && pt) {
+      const cx = pt.dataset.cx;
+      guide.setAttribute('x1', cx);
+      guide.setAttribute('x2', cx);
+      guide.style.opacity = '1';
+    }
+  }
+
+  function renderGrafikTren() {
+    const a = A.Data.atlet(trendState.atletId);
+    const chartEl = U.$('#athlete-trend-chart');
+    const legendEl = U.$('#athlete-trend-legend');
+    const infoEl = U.$('#athlete-trend-info');
+    if (!a || !chartEl) return;
+
+    const r = A.Data.riwayat(a.id);
+    const tanggalUnik = new Set(r.map((p) => p.tanggal)).size;
+
+    // Sinkronkan tombol tab pill
+    U.$$('#athlete-trend-section .trend-tab').forEach((btn) => {
+      const on = btn.dataset.trendMode === trendState.mode;
+      btn.classList.toggle('aktif', on);
+      btn.setAttribute('aria-selected', String(on));
+    });
+
+    // Empty state jika sesi < 2 atau tanggal berbeda < 2
+    if (r.length < 2 || tanggalUnik < 2) {
+      chartEl.innerHTML = '<div class="trend-empty">Lakukan minimal 2 kali pengukuran pada tanggal berbeda untuk menampilkan grafik tren.</div>';
+      if (legendEl) legendEl.innerHTML = '';
+      if (infoEl) { infoEl.hidden = true; infoEl.innerHTML = ''; }
+      return;
+    }
+
+    const W = 600, H = 200;
+    const PL = 48, PR = 22, PT = 18, PB = 32;
+    const plotW = W - PL - PR;
+    const plotH = H - PT - PB;
+    const n = r.length;
+    const xAt = (i) => PL + (i * plotW) / (n - 1);
+
+    // Pilih indeks X yang menampilkan label tanggal agar tidak saling bertumpuk
+    const stepX = n <= 7 ? 1 : Math.ceil((n - 1) / 6);
+    const tampilX = (i) => i === 0 || i === n - 1 || i % stepX === 0;
+
+    if (trendState.idx == null || trendState.idx >= n) trendState.idx = n - 1;
+
+    if (trendState.mode === 'bf') {
+      const bfs = r.map((p) => A.Kriteria.bulatkanBf(p.bodyFat));
+      const zona = A.Kriteria.zonaBagus(a.gender, r[n - 1].umur);
+      let lo = Math.min(...bfs);
+      let hi = Math.max(...bfs);
+      if (zona) {
+        lo = Math.min(lo, zona.min);
+        hi = Math.max(hi, zona.max);
+      }
+      const span = Math.max(hi - lo, 4);
+      const yMin = Math.max(0, Math.floor((lo - span * 0.14) * 2) / 2);
+      const yMax = Math.ceil((hi + span * 0.14) * 2) / 2;
+      const yAt = (val) => PT + plotH - ((val - yMin) / (yMax - yMin)) * plotH;
+
+      const ticks = [0, 1, 2, 3].map((k) => yMin + ((yMax - yMin) * k) / 3);
+      const gridSvg = ticks.map((val) => {
+        const y = yAt(val).toFixed(1);
+        return `
+          <line class="trend-grid" x1="${PL}" y1="${y}" x2="${W - PR}" y2="${y}"/>
+          <text class="trend-y" x="${PL - 8}" y="${(Number(y) + 4).toFixed(1)}" text-anchor="end">${U.angka(val, 1)}%</text>`;
+      }).join('');
+
+      let zonaSvg = '';
+      if (zona) {
+        const yTop = Math.max(PT, Math.min(PT + plotH, yAt(zona.max)));
+        const yBot = Math.max(PT, Math.min(PT + plotH, yAt(zona.min)));
+        const hBand = Math.max(2, yBot - yTop);
+        zonaSvg = `
+          <rect class="trend-ideal-band" x="${PL}" y="${yTop.toFixed(1)}" width="${plotW}" height="${hBand.toFixed(1)}"/>
+          <line class="trend-ideal-line" x1="${PL}" y1="${yTop.toFixed(1)}" x2="${W - PR}" y2="${yTop.toFixed(1)}"/>
+          <line class="trend-ideal-line" x1="${PL}" y1="${yBot.toFixed(1)}" x2="${W - PR}" y2="${yBot.toFixed(1)}"/>
+          <text class="trend-ideal-lbl" x="${W - PR - 4}" y="${(yTop + 12).toFixed(1)}" text-anchor="end">Zona Bagus (${U.esc(zona.label)})</text>`;
+      }
+
+      const coords = bfs.map((val, i) => [xAt(i), yAt(val)]);
+      const poly = coords.map(([cx, cy]) => `${cx.toFixed(1)},${cy.toFixed(1)}`).join(' ');
+      const area = `${PL},${(PT + plotH).toFixed(1)} ${poly} ${(W - PR).toFixed(1)},${(PT + plotH).toFixed(1)}`;
+
+      const xLabels = r.map((p, i) => tampilX(i)
+        ? `<text class="trend-x" x="${xAt(i).toFixed(1)}" y="${H - 10}" text-anchor="middle">${U.esc(tglGrafik(p.tanggal))}</text>`
+        : '').join('');
+
+      const points = coords.map(([cx, cy], i) => `
+        <g class="trend-pt" data-trend-idx="${i}" data-cx="${cx.toFixed(1)}" tabindex="0" role="button"
+           aria-label="${U.tglPendek(r[i].tanggal)}: ${U.angka(bfs[i], 2)}%">
+          <circle class="trend-hit" cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="15"/>
+          <circle class="trend-halo" cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="8"/>
+          <circle class="trend-dot dot-bf" cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="4.5"/>
+        </g>`).join('');
+
+      chartEl.innerHTML = `
+        <svg class="trend-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" role="img"
+             aria-label="Grafik tren persentase lemak tubuh ${U.esc(a.nama)}">
+          ${gridSvg}
+          ${zonaSvg}
+          <line class="trend-axis" x1="${PL}" y1="${PT + plotH}" x2="${W - PR}" y2="${PT + plotH}"/>
+          <line class="trend-guide" x1="0" y1="${PT}" x2="0" y2="${PT + plotH}" style="opacity:0"/>
+          <polygon class="trend-area" points="${area}"/>
+          <polyline class="trend-line line-bf" points="${poly}"/>
+          ${xLabels}
+          ${points}
+        </svg>`;
+
+      if (legendEl) {
+        legendEl.innerHTML = `
+          <span><i class="trend-swatch swatch-bf"></i>% Lemak Tubuh (%BF)</span>
+          ${zona ? `<span><i class="trend-swatch swatch-ideal"></i>Zona Bagus (${U.esc(zona.label)} · usia ${U.esc(zona.kelompok)} th)</span>` : ''}`;
+      }
+    } else {
+      const fms = r.map((p) => Number(p.fatMass) || 0);
+      const ffms = r.map((p) => Number(p.fatFreeMass) || 0);
+      const semua = [...fms, ...ffms];
+      const lo = Math.min(...semua);
+      const hi = Math.max(...semua);
+      const span = Math.max(hi - lo, 4);
+      const yMin = Math.max(0, Math.floor((lo - span * 0.14) * 2) / 2);
+      const yMax = Math.ceil((hi + span * 0.14) * 2) / 2;
+      const yAt = (val) => PT + plotH - ((val - yMin) / (yMax - yMin)) * plotH;
+
+      const ticks = [0, 1, 2, 3].map((k) => yMin + ((yMax - yMin) * k) / 3);
+      const gridSvg = ticks.map((val) => {
+        const y = yAt(val).toFixed(1);
+        return `
+          <line class="trend-grid" x1="${PL}" y1="${y}" x2="${W - PR}" y2="${y}"/>
+          <text class="trend-y" x="${PL - 8}" y="${(Number(y) + 4).toFixed(1)}" text-anchor="end">${U.angka(val, 1)} kg</text>`;
+      }).join('');
+
+      const fmCoords = fms.map((val, i) => [xAt(i), yAt(val)]);
+      const ffmCoords = ffms.map((val, i) => [xAt(i), yAt(val)]);
+      const polyFm = fmCoords.map(([cx, cy]) => `${cx.toFixed(1)},${cy.toFixed(1)}`).join(' ');
+      const polyFfm = ffmCoords.map(([cx, cy]) => `${cx.toFixed(1)},${cy.toFixed(1)}`).join(' ');
+
+      const xLabels = r.map((p, i) => tampilX(i)
+        ? `<text class="trend-x" x="${xAt(i).toFixed(1)}" y="${H - 10}" text-anchor="middle">${U.esc(tglGrafik(p.tanggal))}</text>`
+        : '').join('');
+
+      const points = r.map((p, i) => {
+        const [cx, yFm] = fmCoords[i];
+        const [, yFfm] = ffmCoords[i];
+        return `
+          <g class="trend-pt" data-trend-idx="${i}" data-cx="${cx.toFixed(1)}" tabindex="0" role="button"
+             aria-label="${U.tglPendek(p.tanggal)}: FM ${U.angka(fms[i], 2)} kg, FFM ${U.angka(ffms[i], 2)} kg">
+            <circle class="trend-hit" cx="${cx.toFixed(1)}" cy="${yFm.toFixed(1)}" r="15"/>
+            <circle class="trend-hit" cx="${cx.toFixed(1)}" cy="${yFfm.toFixed(1)}" r="15"/>
+            <circle class="trend-halo" cx="${cx.toFixed(1)}" cy="${yFm.toFixed(1)}" r="7.5"/>
+            <circle class="trend-halo" cx="${cx.toFixed(1)}" cy="${yFfm.toFixed(1)}" r="7.5"/>
+            <circle class="trend-dot dot-fm" cx="${cx.toFixed(1)}" cy="${yFm.toFixed(1)}" r="4.5"/>
+            <circle class="trend-dot dot-ffm" cx="${cx.toFixed(1)}" cy="${yFfm.toFixed(1)}" r="4.5"/>
+          </g>`;
+      }).join('');
+
+      chartEl.innerHTML = `
+        <svg class="trend-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" role="img"
+             aria-label="Grafik tren Massa Lemak (FM) dan Massa Tanpa Lemak (FFM) ${U.esc(a.nama)}">
+          ${gridSvg}
+          <line class="trend-axis" x1="${PL}" y1="${PT + plotH}" x2="${W - PR}" y2="${PT + plotH}"/>
+          <line class="trend-guide" x1="0" y1="${PT}" x2="0" y2="${PT + plotH}" style="opacity:0"/>
+          <polyline class="trend-line line-ffm" points="${polyFfm}"/>
+          <polyline class="trend-line line-fm" points="${polyFm}"/>
+          ${xLabels}
+          ${points}
+        </svg>`;
+
+      if (legendEl) {
+        legendEl.innerHTML = `
+          <span><i class="trend-swatch swatch-fm"></i>Massa Lemak / FM (kg)</span>
+          <span><i class="trend-swatch swatch-ffm"></i>Massa Tanpa Lemak / FFM (kg)</span>`;
+      }
+    }
+
+    sorotTitikTren(trendState.idx);
+    renderInfoTren(a, r, trendState.mode, trendState.idx);
+  }
+
+  function pilihTitikTren(idx) {
+    const a = A.Data.atlet(trendState.atletId);
+    if (!a) return;
+    const r = A.Data.riwayat(a.id);
+    if (idx < 0 || idx >= r.length) return;
+    trendState.idx = idx;
+    sorotTitikTren(idx);
+    renderInfoTren(a, r, trendState.mode, idx);
   }
 
   function bukaRiwayat(id) {
     const a = A.Data.atlet(id);
     if (!a) return;
     const r = A.Data.riwayat(id);
+    trendState.atletId = id;
+    trendState.mode = 'bf';
+    trendState.idx = r.length ? r.length - 1 : null;
+
     const baris = [...r].reverse().map((p) => {
       const s = A.Data.sesi(p.sesiId);
       const kat = A.Kriteria.kategori(a.gender, p.umur, p.bodyFat);
@@ -543,7 +780,18 @@ window.AWIM = window.AWIM || {};
     U.$('#riwayat-isi').innerHTML = `
       <h2>${U.esc(a.nama)}</h2>
       <p class="muted">${JK[a.gender]}${a.tglLahir ? ` · Lahir ${U.tglSedang(a.tglLahir)}` : ''} · ${r.length} kali tes</p>
-      ${r.length >= 2 ? grafik(r) : ''}
+      <div id="athlete-trend-section" class="trend-section">
+        <div class="trend-header">
+          <h3>Tren Komposisi Tubuh</h3>
+          <div class="trend-tabs" role="tablist" aria-label="Mode grafik tren">
+            <button type="button" role="tab" class="trend-tab aktif" data-trend-mode="bf" aria-selected="true">% Lemak Tubuh</button>
+            <button type="button" role="tab" class="trend-tab" data-trend-mode="fmffm" aria-selected="false">FM vs FFM (kg)</button>
+          </div>
+        </div>
+        <div id="athlete-trend-info" class="trend-info" aria-live="polite" hidden></div>
+        <div id="athlete-trend-chart" class="trend-chart"></div>
+        <div id="athlete-trend-legend" class="trend-legend"></div>
+      </div>
       ${r.length
         ? `<div class="tabel-wrapper"><table class="tabel-data tabel-kecil">
             <thead><tr><th>Tanggal</th><th>Sesi</th><th>Umur</th><th>BB</th><th>Σ SF</th><th>% Lemak</th><th>FM</th><th>FFM</th><th>Kategori</th><th>Δ</th><th></th></tr></thead>
@@ -553,6 +801,8 @@ window.AWIM = window.AWIM || {};
         <button type="button" class="btn btn-danger" data-hapus-atlet="${a.id}">Hapus Atlet</button>
         <button type="button" class="btn btn-primary" data-retest="${a.id}">Re-test Atlet Ini</button>
       </div>`;
+
+    renderGrafikTren();
     const dlg = U.$('#dlg-riwayat');
     dlg.dataset.atlet = id;
     if (!dlg.open) dlg.showModal();
@@ -560,6 +810,17 @@ window.AWIM = window.AWIM || {};
 
   function onKlikRiwayat(e) {
     const dlg = U.$('#dlg-riwayat');
+    const tab = e.target.closest('[data-trend-mode]');
+    if (tab) {
+      trendState.mode = tab.dataset.trendMode;
+      renderGrafikTren();
+      return;
+    }
+    const pt = e.target.closest('[data-trend-idx]');
+    if (pt) {
+      pilihTitikTren(Number(pt.dataset.trendIdx));
+      return;
+    }
     const hu = e.target.closest('[data-hapus-ukur]');
     if (hu) {
       if (!window.confirm('Hapus data pengukuran ini?')) return;
@@ -613,6 +874,12 @@ window.AWIM = window.AWIM || {};
     U.$('#filter-jk').addEventListener('change', renderTabelAtlet);
     U.$('#tabel-atlet').addEventListener('click', onKlikTabel);
     U.$('#dlg-riwayat').addEventListener('click', onKlikRiwayat);
+    const onHoverTitik = (e) => {
+      const pt = e.target.closest('[data-trend-idx]');
+      if (pt) pilihTitikTren(Number(pt.dataset.trendIdx));
+    };
+    U.$('#dlg-riwayat').addEventListener('mouseover', onHoverTitik);
+    U.$('#dlg-riwayat').addEventListener('focusin', onHoverTitik);
   }
 
   A.Dashboard = { init, render, reset };

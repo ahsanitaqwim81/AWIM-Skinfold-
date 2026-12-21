@@ -124,6 +124,25 @@ window.AWIM = window.AWIM || {};
     return { index: idx, nama: KATEGORI[idx], kelompok: KELOMPOK_UMUR[kol].label, bf };
   }
 
+  /**
+   * Mengembalikan batas kontinu kategori "Bagus" sesuai usia & jenis kelamin
+   * untuk visualisasi zona ideal pada grafik tren atlet.
+   */
+  function zonaBagus(gender, umur) {
+    const kol = kelompokUmur(umur);
+    const daftar = BATAS[gender];
+    if (kol < 0 || !daftar) return null;
+    const b = daftar[kol];
+    const min = kol === 0 ? b[1] : b[2];
+    const max = kol === 0 ? b[2] : b[3];
+    return {
+      min,
+      max,
+      label: TABEL[gender][3][kol],
+      kelompok: KELOMPOK_UMUR[kol].label
+    };
+  }
+
   function badge(index, nama) {
     if (index == null) return '<span class="badge badge-abu">Tidak tersedia</span>';
     return `<span class="badge kat-${index}">${U.esc(nama || KATEGORI[index])}</span>`;
@@ -169,5 +188,5 @@ window.AWIM = window.AWIM || {};
     el.innerHTML = tabelHtml + catatanHtml;
   }
 
-  A.Kriteria = { KATEGORI, KELOMPOK_UMUR, BATAS, TABEL, bulatkanBf, kategori, badge, render };
+  A.Kriteria = { KATEGORI, KELOMPOK_UMUR, BATAS, TABEL, bulatkanBf, kategori, zonaBagus, badge, render };
 })(window.AWIM);

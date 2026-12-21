@@ -766,15 +766,178 @@ h1, h2, h3, h4 { line-height: 1.25; color: var(--primer); }
 .tren-turun, .delta-turun { color: #1f8a5a; }
 .tren-tetap, .delta-tetap { color: #6a6c85; }
 
-/* Grafik riwayat */
-.grafik { margin: 12px 0 16px; background: #f8f9fd; border-radius: 14px; padding: 10px; }
-.grafik svg { width: 100%; height: auto; display: block; }
-.grafik .garis { fill: none; stroke: var(--aksen); stroke-width: 3; stroke-linejoin: round; }
-.grafik .sumbu { stroke: #d6d9e6; }
-.grafik .titik-g { fill: var(--primer); stroke: #fff; stroke-width: 2; }
-.grafik .nilai { font-size: 12px; font-weight: 700; fill: var(--primer); }
-.grafik .tgl { font-size: 11px; fill: var(--muted); }
-.grafik figcaption { text-align: center; font-size: 12px; color: var(--muted); }
+/* Grafik tren komposisi tubuh atlet (SVG murni) */
+.trend-section {
+  margin: 14px 0 18px;
+  padding: 16px;
+  background: #f6f8fd;
+  border: 1px solid var(--garis);
+  border-radius: 16px;
+  width: 100%;
+  overflow: hidden;
+}
+.trend-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.trend-header h3 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--primer);
+}
+.trend-tabs {
+  display: inline-flex;
+  gap: 4px;
+  padding: 3px;
+  border-radius: 999px;
+  background: #e9ecf6;
+}
+.trend-tab {
+  border: 0;
+  border-radius: 999px;
+  padding: 6px 13px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+  white-space: nowrap;
+}
+.trend-tab:hover { color: var(--primer); }
+.trend-tab.aktif {
+  background: var(--primer);
+  color: #ffffff;
+  box-shadow: 0 2px 6px rgba(63, 61, 86, 0.22);
+}
+
+.trend-info {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  padding: 8px 12px;
+  margin-bottom: 10px;
+  border-radius: 10px;
+  background: #ffffff;
+  border: 1px solid var(--garis);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.trend-info-tgl {
+  font-weight: 700;
+  color: var(--primer);
+}
+.trend-info-val {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--teks);
+}
+.trend-delta {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.trend-chart {
+  width: 100%;
+  min-height: 190px;
+  max-height: 230px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: 12px;
+  background: #ffffff;
+  border: 1px solid #eceef6;
+  padding: 6px 4px;
+}
+.trend-svg {
+  width: 100%;
+  height: 205px;
+  max-width: 100%;
+  display: block;
+}
+.trend-grid { stroke: #eaedf5; stroke-width: 1; stroke-dasharray: 3 3; }
+.trend-axis { stroke: #cfd4e4; stroke-width: 1.2; }
+.trend-guide { stroke: #b8bed4; stroke-width: 1.2; stroke-dasharray: 3 3; pointer-events: none; }
+.trend-y {
+  font-size: 10.5px;
+  fill: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.trend-x {
+  font-size: 10.5px;
+  fill: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.trend-ideal-band { fill: rgba(46, 158, 91, 0.11); }
+.trend-ideal-line { stroke: #2e9e5b; stroke-width: 1.2; stroke-dasharray: 5 4; stroke-opacity: 0.7; }
+.trend-ideal-lbl { font-size: 9.5px; font-weight: 600; fill: #238149; }
+
+.trend-area { fill: rgba(255, 138, 0, 0.08); }
+.trend-line { fill: none; stroke-width: 2.6; stroke-linejoin: round; stroke-linecap: round; }
+.line-bf { stroke: var(--aksen); }
+.line-fm { stroke: #e56b38; }
+.line-ffm { stroke: #2b7de9; }
+
+.trend-pt { cursor: pointer; outline: none; }
+.trend-hit { fill: transparent; }
+.trend-halo { fill: rgba(63, 61, 86, 0.14); opacity: 0; transition: opacity 0.15s ease; }
+.trend-pt.aktif .trend-halo,
+.trend-pt:hover .trend-halo,
+.trend-pt:focus-visible .trend-halo { opacity: 1; }
+.trend-dot { stroke: #ffffff; stroke-width: 2; transition: r 0.15s ease; }
+.dot-bf { fill: var(--primer); }
+.dot-fm { fill: #e56b38; }
+.dot-ffm { fill: #2b7de9; }
+.trend-pt.aktif .trend-dot { r: 6; }
+
+.trend-legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 18px;
+  margin-top: 10px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.trend-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.trend-swatch {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex: none;
+}
+.swatch-bf { background: var(--aksen); }
+.swatch-fm { background: #e56b38; }
+.swatch-ffm { background: #2b7de9; }
+.swatch-ideal {
+  width: 14px;
+  height: 10px;
+  border-radius: 3px;
+  background: rgba(46, 158, 91, 0.18);
+  border: 1.5px dashed #2e9e5b;
+}
+
+.trend-empty {
+  padding: 28px 20px;
+  text-align: center;
+  font-size: 13.5px;
+  color: var(--muted);
+  max-width: 420px;
+  line-height: 1.5;
+}
 
 /* ================= DIALOG ================= */
 .dialog {
