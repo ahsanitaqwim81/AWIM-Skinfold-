@@ -46,7 +46,7 @@ body.intro-active {
   position: fixed;
   inset: 0;
   z-index: 9999;
-  background: #ffffff;
+  background-color: #ffffff;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -60,6 +60,20 @@ body.intro-active {
   width: min(90vw, 520px);
   height: auto;
   display: block;
+  mix-blend-mode: multiply;
+  filter: brightness(1.03) contrast(1.05);
+  clip-path: inset(2px);
+  border: none;
+  outline: none;
+  background-color: #ffffff;
+  -webkit-transform: translateZ(0);
+  transform: translateZ(0);
+}
+
+.intro-overlay video::-webkit-media-controls,
+.intro-overlay video::-webkit-media-controls-start-playback-button {
+  display: none !important;
+  -webkit-appearance: none;
 }
 
 .intro-overlay.fade-out {
